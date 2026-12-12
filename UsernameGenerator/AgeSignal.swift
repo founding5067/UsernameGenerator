@@ -3,7 +3,9 @@
 //  UsernameGenerator
 //
 
+#if canImport(DeclaredAgeRange)
 import DeclaredAgeRange
+#endif
 import Foundation
 import SwiftUI
 
@@ -59,6 +61,7 @@ enum AgeSignal {
 
 // MARK: - Asking
 
+#if canImport(DeclaredAgeRange)
 private struct AgeSignalRequest: ViewModifier {
     @Environment(\.requestAgeRange) private var requestAgeRange
 
@@ -98,3 +101,9 @@ extension View {
         modifier(AgeSignalRequest())
     }
 }
+#else
+extension View {
+    /// visionOS has no DeclaredAgeRange framework, so there is nothing to ask.
+    func requestsAgeSignal() -> some View { self }
+}
+#endif
