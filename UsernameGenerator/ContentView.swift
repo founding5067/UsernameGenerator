@@ -278,7 +278,7 @@ struct ContentView: View {
                     #if os(macOS)
                     Button("Turn On in Safari…") {
                         SFSafariApplication.showPreferencesForExtension(
-                            withIdentifier: "com.colebraswell.UsernameGenerator.UsernameSafariExtension")
+                            withIdentifier: (Bundle.main.bundleIdentifier ?? "com.colebraswell.UsernameGenerator") + ".UsernameSafariExtension")
                     }
                     #else
                     Text("Turn it on in Settings → Apps → Safari → Extensions.")

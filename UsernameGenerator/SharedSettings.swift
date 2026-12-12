@@ -9,7 +9,13 @@
 import Foundation
 
 nonisolated enum SharedSettings {
+    /// Debug (dev) builds use their own bundle IDs and App Group so they never share data with an installed release app.
+    /// Keep in step with `APP_GROUP_ID` in the project's build settings.
+    #if DEBUG
+    static let appGroupID = "group.com.colebraswell.UsernameGenerator.dev"
+    #else
     static let appGroupID = "group.com.colebraswell.UsernameGenerator"
+    #endif
     static let widgetKind = "UsernameWidget"
 
     /// UI tests launch the app with this argument to get a clean, separate store.
