@@ -21,6 +21,7 @@ Pick how many words, a separator, the capitalization, and whether to add digits.
 
 - Everything runs on your device. No accounts, analytics, ads or network access.
 - Generated usernames are never saved. Only your option choices are remembered, including the word you type under *Your word*. A word you keep from a result is forgotten when you close the app.
+- Where an app store age law applies (California, Texas, Utah, Louisiana, Alabama), the app asks the system for your age range at launch, at most once a year. The answer is ignored: nothing is blocked, and only the date it last asked is saved.
 - The keyboard does not request Full Access. Apple then keeps it offline and sandboxed, and it can't read your options from the app, so it remembers its own few settings.
 - The Safari extension has no access to websites until you click it (`activeTab`). It only writes into the focused text field, and never reads page content.
 - Randomness comes from `SystemRandomNumberGenerator`, the system's cryptographically secure source.

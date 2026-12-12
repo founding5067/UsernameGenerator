@@ -12,6 +12,7 @@ struct UsernameGeneratorApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .requestsAgeSignal()
         }
         #if os(macOS)
         .windowResizability(.contentSize)

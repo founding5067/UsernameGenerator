@@ -28,6 +28,7 @@
             "ContentView.swift",
             "GenerateUsernameIntent.swift",
             "UsernameGeneratorApp.swift",
+            "AgeSignal.swift",
           ],
         }, {
           "target": "UsernameSafariExtension",
@@ -36,6 +37,7 @@
             "ContentView.swift",
             "GenerateUsernameIntent.swift",
             "UsernameGeneratorApp.swift",
+            "AgeSignal.swift",
           ],
         }, {
           "target": "UsernameKeyboard",
@@ -45,6 +47,7 @@
             "CopyUsernameIntent.swift",
             "GenerateUsernameIntent.swift",
             "UsernameGeneratorApp.swift",
+            "AgeSignal.swift",
           ],
         },
       ],
