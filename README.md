@@ -26,6 +26,10 @@ Pick how many words, a separator, the capitalization, and whether to add digits.
 - The Safari extension has no access to websites until you click it (`activeTab`). It only writes into the focused text field, and never reads page content.
 - Randomness comes from `SystemRandomNumberGenerator`, the system's cryptographically secure source.
 
+## Support
+
+Help, bug reports and answers to common questions are on the [support page](https://colebraswell.com/projects/username-generator/support/).
+
 ## Building
 
 1. Open `UsernameGenerator.xcodeproj` in Xcode 27 or newer.
