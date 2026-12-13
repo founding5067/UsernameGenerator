@@ -55,4 +55,21 @@ struct AgeSignalTests {
         #expect(AgeSignal.lastAsked(in: defaults) == date(2027, 1, 2))
         #expect(defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("ageSignal") } == [AgeSignal.storageKey])
     }
+
+    @MainActor @Test func aFailedRequestSavesNothing() async throws {
+        let suite = "AgeSignalTests.failedRequest"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        await AgeSignal.ask(savingIn: defaults) { throw CocoaError(.featureUnsupported) }
+        #expect(AgeSignal.lastAsked(in: defaults) == nil)  // so the next launch asks again
+
+        await AgeSignal.ask(savingIn: defaults) {}
+        let asked = try #require(AgeSignal.lastAsked(in: defaults))
+
+        // A later failure leaves the earlier date alone.
+        await AgeSignal.ask(savingIn: defaults) { throw CocoaError(.featureUnsupported) }
+        #expect(AgeSignal.lastAsked(in: defaults) == asked)
+    }
 }
