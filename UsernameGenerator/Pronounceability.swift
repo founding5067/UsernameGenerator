@@ -36,6 +36,7 @@ nonisolated enum Pronounceability: Int, Comparable, CaseIterable, Sendable {
     /// Penalty points: long consonant clusters, too few vowels, digits inside words (leetspeak),
     /// long numbers and very long names. Under 1 is easy, under 3 is sayable, the rest is hard.
     static func penalty(for username: String) -> Double {
+        let original = Array(username)
         let characters = Array(username.lowercased())
         var penalty = 0.0
         var letters = 0
@@ -56,6 +57,8 @@ nonisolated enum Pronounceability: Int, Comparable, CaseIterable, Sendable {
         for (index, character) in characters.enumerated() {
             if character.isLetter {
                 endDigitRun()
+                // A capital after a lowercase letter starts a new word (QuietOtter), and you pause between words.
+                if index > 0, original[index].isUppercase, original[index - 1].isLowercase { endConsonantRun() }
                 letters += 1
                 if vowels.contains(character) {
                     vowelCount += 1

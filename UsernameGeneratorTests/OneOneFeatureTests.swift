@@ -192,6 +192,11 @@ struct OneOneFeatureTests {
         #expect(Pronounceability.rate("strngthbrdg") == .hard)
     }
 
+    @Test func capitalsMarkWhereWordsBreak() {
+        // "tsgl" is one cluster only when the words run together.
+        #expect(Pronounceability.rate("CongratsGlitter") > Pronounceability.rate("congratsglitter"))
+    }
+
     @Test func leetspeakIsHarderThanPlain() {
         #expect(Pronounceability.rate("0tt3rb4dg3r") < Pronounceability.rate("otterbadger"))
     }

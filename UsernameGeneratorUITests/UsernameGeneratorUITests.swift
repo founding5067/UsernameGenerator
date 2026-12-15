@@ -455,16 +455,19 @@ final class UsernameGeneratorUITests: XCTestCase {
 
     @MainActor
     func testMadeUpWordsDisableThemesAndPatterns() {
+        // Read the strength meter first: it is under the results, and scrolling to the pattern can hide it.
+        reveal(element("strength"))
+        let strength = text("strength")
         reveal(element("themeMenu"))
         XCTAssertTrue(element("themeMenu").isEnabled)
-        XCTAssertTrue(element("pattern").exists)
-        let strength = text("strength")
+        reveal(element("pattern"))
 
         pickFromPicker("madeUp", "Made-up")
 
         reveal(element("themeMenu"))
         wait("The theme menu is still enabled") { !element("themeMenu").isEnabled }
         wait("The pattern picker is still there") { !element("pattern").exists && element("patternFixed").exists }
+        reveal(element("strength"))
         wait("The strength meter did not change") { text("strength") != strength }
         XCTAssertEqual(rows.count, 5)
     }
@@ -477,7 +480,7 @@ final class UsernameGeneratorUITests: XCTestCase {
         pickFromPicker("madeUp", "Real words")
         reveal(element("themeMenu"))
         wait("The theme menu did not come back") { element("themeMenu").isEnabled }
-        XCTAssertTrue(element("pattern").waitForExistence(timeout: 5))
+        reveal(element("pattern"))
     }
 
     // MARK: - Spelling
