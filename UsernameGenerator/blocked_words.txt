@@ -1,4 +1,6 @@
 # Words from the EFF list that never appear in generated usernames.
+# The EFF Large Wordlist is by Joseph Bonneau for the Electronic Frontier Foundation (https://www.eff.org/dice),
+# licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 # One word per line. Lines starting with # are ignored.
 # Add a word here whenever you see one you don't want; the tests check each
 # entry is spelled exactly as it appears in eff_large_wordlist.txt.

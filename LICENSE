@@ -1,5 +1,11 @@
 Copyright (c) 2026 Cole Braswell
 
+The word lists in UsernameGenerator/eff_large_wordlist.txt, adjectives.txt, nouns.txt,
+blocked_words.txt and themes/*.txt are not covered by this license. They come from the
+EFF Large Wordlist by Joseph Bonneau for the Electronic Frontier Foundation
+(https://www.eff.org/dice) and are licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). See README.md for what was changed.
+
 # PolyForm Strict License 1.0.0
 
 <https://polyformproject.org/licenses/strict/1.0.0>

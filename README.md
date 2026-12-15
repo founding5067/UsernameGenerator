@@ -51,8 +51,12 @@ The EFF list was made for passwords, which nobody else sees, so it includes word
 
 ## Credits
 
-Words come from the [EFF Large Wordlist](https://www.eff.org/dice) by the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Words come from the [EFF Large Wordlist](https://www.eff.org/dice) by Joseph Bonneau for the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The EFF doesn't endorse this app.
+
+Changed from the original: the dice numbers were removed, and so were the hyphens in words like `t-shirt`. [`blocked_words.txt`](UsernameGenerator/blocked_words.txt) lists the words the generator leaves out by default. [`adjectives.txt`](UsernameGenerator/adjectives.txt), [`nouns.txt`](UsernameGenerator/nouns.txt) and the files in [`themes/`](UsernameGenerator/themes) are hand-picked subsets of the list. The app can also respell words (leetspeak, no vowels).
+
+The word list files (`eff_large_wordlist.txt`, `adjectives.txt`, `nouns.txt`, `blocked_words.txt` and `themes/*.txt`) are under CC BY 4.0, not the license below.
 
 ## License
 
-[PolyForm Strict 1.0.0](https://polyformproject.org/licenses/strict/1.0.0). The source is public to read, but you may not distribute it or make changes or derivative works. Noncommercial use is permitted. See [LICENSE](LICENSE).
+[PolyForm Strict 1.0.0](https://polyformproject.org/licenses/strict/1.0.0), except the word lists described under Credits. The source is public to read, but you may not distribute it or make changes or derivative works. Noncommercial use is permitted. See [LICENSE](LICENSE).

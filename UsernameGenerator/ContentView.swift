@@ -390,7 +390,8 @@ struct ContentView: View {
                     Link(destination: URL(string: "https://github.com/founding5067/UsernameGenerator")!) {
                         Label("View the Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
-                    Text("Words from the EFF Large Wordlist by the Electronic Frontier Foundation, used under CC BY 4.0, with some words filtered out.")
+                    // CC BY 4.0 credit: the creator, links to the list and the license, and what was changed.
+                    Text("Words from the [EFF Large Wordlist](https://www.eff.org/dice) by Joseph Bonneau for the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed from the original: the dice numbers and hyphens were removed, some words are filtered out, the themes are hand-picked subsets, and words can be respelled. The EFF doesn't endorse this app.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {

@@ -1,3 +1,6 @@
+# EFF Large Wordlist by Joseph Bonneau for the Electronic Frontier Foundation: https://www.eff.org/dice
+# Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+# Changed from the original: the dice numbers were removed, and so were the hyphens in words like t-shirt.
 abacus
 abdomen
 abdominal
