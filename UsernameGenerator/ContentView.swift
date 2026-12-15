@@ -38,6 +38,14 @@ struct ContentView: View {
     @AppStorage("customWordPosition", store: SharedSettings.defaults) private var customWordPosition = UsernameOptions().pinnedPosition
 
     @AppStorage("madeUpWords", store: SharedSettings.defaults) private var madeUpWords = UsernameOptions().madeUpWords
+    @AppStorage("numberPosition", store: SharedSettings.defaults) private var numberPosition = UsernameOptions().numberPosition
+    @AppStorage("gamerTag", store: SharedSettings.defaults) private var gamerTag = UsernameOptions().gamerTag
+    @AppStorage("initials", store: SharedSettings.defaults) private var initials = UsernameOptions().initials
+    @AppStorage("initialsPosition", store: SharedSettings.defaults) private var initialsPosition = UsernameOptions().initialsPosition
+    @AppStorage(SharedSettings.hiddenWordsKey, store: SharedSettings.defaults) private var hiddenWordsRaw = ""
+    #if os(macOS)
+    @AppStorage(SharedSettings.showInMenuBarKey, store: SharedSettings.defaults) private var showInMenuBar = true
+    #endif
 
     @State private var usernames: [GeneratedUsername] = []
     /// A word kept from a result while the rest are rerolled. Lives only until you clear it or close the app.
@@ -67,9 +75,27 @@ struct ContentView: View {
             alliterate: alliterate,
             pinnedWord: customWord,
             pinnedPosition: customWordPosition,
-            madeUpWords: madeUpWords
+            madeUpWords: madeUpWords,
+            numberPosition: numberPosition,
+            gamerTag: gamerTag,
+            initials: initials,
+            initialsPosition: initialsPosition,
+            hiddenWords: hiddenWords
         )
         .applyingScreenRules(kept: keptWord)
+    }
+
+    private var hiddenWords: Set<String> { SharedSettings.decodeHiddenWords(hiddenWordsRaw) }
+
+    /// Your own word and a kept word, in every spelling, so they are never offered for hiding.
+    private var pinnedSpellings: Set<String> {
+        Set(options.effectivePins.flatMap { pin in WordTwist.allCases.map { $0.apply(to: pin.word) } })
+    }
+
+    private func hide(_ word: String) {
+        var words = hiddenWords
+        words.insert(word)
+        hiddenWordsRaw = SharedSettings.encodeHiddenWords(words)
     }
 
     private var separators: Set<WordSeparator> {
@@ -131,15 +157,21 @@ struct ContentView: View {
 
                     ForEach(usernames, id: \.text) { generated in
                         let name = generated.text
+                        let saying = Pronounceability.rate(name)
                         Button {
                             copy(name)
                         } label: {
                             HStack {
-                                Text(name)
-                                    .font(.system(.title3, design: .monospaced, weight: .semibold))
-                                    // One line that shrinks to fit, so wrapping never adds a misleading hyphen.
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.4)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(name)
+                                        .font(.system(.title3, design: .monospaced, weight: .semibold))
+                                        // One line that shrinks to fit, so wrapping never adds a misleading hyphen.
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.4)
+                                    Label(saying.label, systemImage: saying.systemImage)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                                 Spacer()
                                 Image(systemName: copied == name ? "checkmark.circle.fill" : "doc.on.doc")
                                     .foregroundStyle(copied == name ? Color.green : Color.secondary)
@@ -149,7 +181,7 @@ struct ContentView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(name)
                         .accessibilityValue(copied == name ? "Copied" : "")
-                        .accessibilityHint("Copies to the clipboard")
+                        .accessibilityHint("\(saying.label). Copies to the clipboard.")
                         .accessibilityIdentifier("username")
                         .contextMenu {
                             // One word has nothing left to reroll.
@@ -157,6 +189,15 @@ struct ContentView: View {
                                 ForEach(Array(generated.words.enumerated()), id: \.offset) { index, word in
                                     Button("Keep “\(word)”") {
                                         keptWord = PinnedWord(word: word, position: index == 0 ? .start : .end)
+                                    }
+                                }
+                            }
+                            let hideable = generated.words.filter { !pinnedSpellings.contains($0) }
+                            if !hideable.isEmpty {
+                                Divider()
+                                ForEach(Array(Set(hideable)).sorted(), id: \.self) { word in
+                                    Button("Never Use “\(word)”", systemImage: "eye.slash") {
+                                        hide(word)
                                     }
                                 }
                             }
@@ -219,6 +260,8 @@ struct ContentView: View {
                         id: "capitalizationMenu", title: "Capitalization", plural: "styles", label: \.label,
                         selection: Binding { wordCases } set: { wordCasesRaw = WordCase.encode($0) }
                     )
+                    Toggle("Gamer style (xX_…_Xx)", isOn: $gamerTag)
+                        .accessibilityIdentifier("gamerTag")
                     TextField("Your word", text: $customWord)
                         .accessibilityIdentifier("customWord")
                         #if os(iOS) || os(visionOS)
@@ -232,6 +275,24 @@ struct ContentView: View {
                         }
                         .accessibilityIdentifier("customWordPosition")
                     }
+                    TextField("Initials", text: $initials)
+                        .accessibilityIdentifier("initials")
+                        #if os(iOS) || os(visionOS)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.asciiCapable)
+                        #endif
+                        .autocorrectionDisabled()
+                        .onChange(of: initials) {
+                            // Up to three letters. Anything else is dropped as you type.
+                            let cleaned = UsernameOptions(initials: initials).effectiveInitials ?? ""
+                            if cleaned != initials.lowercased() { initials = cleaned }
+                        }
+                    if !initials.isEmpty {
+                        Picker("Initials go at the", selection: $initialsPosition) {
+                            ForEach(PinPosition.allCases) { Text($0.label).tag($0) }
+                        }
+                        .accessibilityIdentifier("initialsPosition")
+                    }
                     MultiSelectMenu(
                         id: "twistMenu", title: "Spelling", plural: "spellings", label: \.label,
                         selection: Binding { twists } set: { twistsRaw = WordTwist.encode($0) }
@@ -239,7 +300,7 @@ struct ContentView: View {
                 } header: {
                     Text("Words")
                 } footer: {
-                    Text("Your word takes one of the word slots and can be letters and numbers. Press and hold (or right-click) a username to keep one of its words and reroll the rest.")
+                    Text("Your word takes one of the word slots and can be letters and numbers. Initials (up to three letters) are added next to the words. Press and hold (or right-click) a username to keep one of its words, or to never see a word again.")
                 }
 
                 Section("Numbers") {
@@ -248,6 +309,10 @@ struct ContentView: View {
                     if includeNumber {
                         NumberStepper(title: "Digits", value: $digitCount,
                                       range: UsernameOptions.digitCountRange, id: "digitCount")
+                        Picker("Numbers go at the", selection: $numberPosition) {
+                            ForEach(PinPosition.allCases) { Text($0.label).tag($0) }
+                        }
+                        .accessibilityIdentifier("numberPosition")
                     }
                 }
 
@@ -268,11 +333,30 @@ struct ContentView: View {
 
                 Section {
                     Toggle("Include filtered words", isOn: $includeBlockedWords)
+                    if !hiddenWords.isEmpty {
+                        NavigationLink {
+                            HiddenWordsView(raw: $hiddenWordsRaw)
+                        } label: {
+                            LabeledContent("Words you hid", value: "\(hiddenWords.count)")
+                        }
+                        .accessibilityIdentifier("hiddenWords")
+                    }
                 } header: {
                     Text("Word filter")
                 } footer: {
-                    Text("Some words are left out by default because they're crude, violent or otherwise unsuitable. Turn this on to allow them.")
+                    Text("Some words are left out by default because they're crude, violent or otherwise unsuitable. Turn this on to allow them. Words you hide stay hidden either way.")
                 }
+
+                #if os(macOS)
+                Section {
+                    Toggle("Show in menu bar", isOn: $showInMenuBar)
+                        .accessibilityIdentifier("showInMenuBar")
+                } header: {
+                    Text("Menu bar")
+                } footer: {
+                    Text("Five usernames from the menu bar, using the options here. Click one to copy it.")
+                }
+                #endif
 
                 Section {
                     #if os(macOS)
@@ -306,7 +390,8 @@ struct ContentView: View {
                     Link(destination: URL(string: "https://github.com/founding5067/UsernameGenerator")!) {
                         Label("View the Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
-                    Text("Words from the EFF Large Wordlist by the Electronic Frontier Foundation, used under CC BY 4.0, with some words filtered out.")
+                    // CC BY 4.0 credit: the creator, links to the list and the license, and what was changed.
+                    Text("Words from the [EFF Large Wordlist](https://www.eff.org/dice) by Joseph Bonneau for the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed from the original: the dice numbers and hyphens were removed, some words are filtered out, the themes are hand-picked subsets, and words can be respelled. The EFF doesn't endorse this app.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -373,6 +458,48 @@ struct ContentView: View {
         NSPasteboard.general.setString(name, forType: .string)
         #endif
         withAnimation { copied = name }
+    }
+}
+
+/// The words you chose never to see again. Swipe (or right-click on Mac) to bring one back.
+private struct HiddenWordsView: View {
+    @Binding var raw: String
+    @Environment(\.dismiss) private var dismiss
+
+    private var words: [String] { SharedSettings.decodeHiddenWords(raw).sorted() }
+
+    private func unhide(_ word: String) {
+        var set = SharedSettings.decodeHiddenWords(raw)
+        set.remove(word)
+        raw = SharedSettings.encodeHiddenWords(set)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(words, id: \.self) { word in
+                    Text(word)
+                        .font(.system(.body, design: .monospaced))
+                        .swipeActions {
+                            Button("Show Again") { unhide(word) }
+                        }
+                        .contextMenu {
+                            Button("Show Again", systemImage: "eye") { unhide(word) }
+                        }
+                }
+            } footer: {
+                Text("These words are left out of every username. They're saved with your other options and never leave this device.")
+            }
+            Section {
+                Button("Show All Again", role: .destructive) {
+                    raw = ""
+                    dismiss()
+                }
+                .accessibilityIdentifier("showAllHidden")
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Words You Hid")
     }
 }
 

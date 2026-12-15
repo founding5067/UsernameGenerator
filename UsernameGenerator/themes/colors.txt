@@ -1,3 +1,6 @@
+# From the EFF Large Wordlist by Joseph Bonneau for the Electronic Frontier Foundation: https://www.eff.org/dice
+# Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+# Changed from the original: a hand-picked subset of its words.
 amber
 bronze
 copper

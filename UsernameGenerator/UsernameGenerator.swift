@@ -208,6 +208,24 @@ nonisolated struct UsernameOptions: Equatable {
     var keptPosition = PinPosition.start
     /// Pronounceable invented words instead of real ones. Themes and patterns don't apply to these.
     var madeUpWords = false
+    /// Where the digits go: after the words (QuietOtter42) or before them (42QuietOtter).
+    var numberPosition = PinPosition.end
+    /// Wraps the username like xX_QuietOtter_Xx (xXQuietOtterXx with letters and numbers only).
+    var gamerTag = false
+    /// Up to three letters added next to the words, like cb.QuietOtter. Unlike your word, they don't take a word slot.
+    var initials = ""
+    var initialsPosition = PinPosition.start
+    /// Words you never want to see again. Your own word and a kept word are never hidden.
+    var hiddenWords: Set<String> = []
+
+    static let initialsMaxLength = 3
+
+    /// The initials as typed, cleaned up: lowercase ASCII letters, at most three. Nil if nothing is left.
+    var effectiveInitials: String? {
+        let letters = initials.lowercased().filter { $0.isASCII && $0.isLetter }
+        let cleaned = String(letters.prefix(Self.initialsMaxLength))
+        return cleaned.isEmpty ? nil : cleaned
+    }
 
     /// What the settings screen does to the saved choices before generating. One word has nothing to
     /// pattern or alliterate, and made-up words have no patterns. The saved choices themselves are kept.
@@ -275,6 +293,14 @@ nonisolated struct UsernameGenerator {
         var pools: [[String]]
         var digitCount: Int
         var separator: String
+        /// Initials that survived the length limit. Empty means none.
+        var initials = ""
+        var gamerTag = false
+    }
+
+    /// The text that wraps a username in gamer style, before and after.
+    static func gamerTagParts(lettersAndDigitsOnly: Bool) -> (prefix: String, suffix: String) {
+        lettersAndDigitsOnly ? ("xX", "Xx") : ("xX_", "_Xx")
     }
 
     /// Everything about a username that isn't random: slot vocabularies and the length budget.
@@ -285,19 +311,31 @@ nonisolated struct UsernameGenerator {
         var pins = options.effectivePins.map { PinnedWord(word: twist.apply(to: $0.word), position: $0.position) }
         while pins.count > wordCount { pins.removeFirst() }
         var digitCount = options.includeNumber ? options.digitCount.clamped(to: UsernameOptions.digitCountRange) : 0
+        var initials = options.effectiveInitials ?? ""
+        var gamerTag = options.gamerTag
+        let tag = Self.gamerTagParts(lettersAndDigitsOnly: options.lettersAndDigitsOnly)
+        let tagLength = tag.prefix.utf8.count + tag.suffix.utf8.count
         let separator = separator.rawValue
+        // Hidden words are taken out before respelling, and again after, so a hidden respelled word like 0tt3r goes too.
+        let hidden = options.hiddenWords
+        func unhidden(_ pool: [String]) -> [String] {
+            hidden.isEmpty ? pool : pool.filter { !hidden.contains($0) }
+        }
+        func respelled(_ pool: [String]) -> [String] {
+            unhidden(twist.apply(to: unhidden(pool)))
+        }
 
         // Made-up words are one vocabulary for every slot, so there are no themes or patterns.
         let pattern = options.madeUpWords ? WordPattern.random : options.pattern
         // The vocabularies are respelled once. Each distinct source is then filtered once, however many slots share it.
         let anyPool = pattern == .random
-            ? twist.apply(to: options.madeUpWords
+            ? respelled(options.madeUpWords
                 ? MadeUpWords.pool
                 : words ?? WordTheme.words(for: options.effectiveThemes, includingBlocked: options.includeBlockedWords))
             : []
-        let adjectivePool = pattern == .adjectiveNoun ? twist.apply(to: adjectives ?? words ?? WordList.adjectives) : []
+        let adjectivePool = pattern == .adjectiveNoun ? respelled(adjectives ?? words ?? WordList.adjectives) : []
         let nounPool = pattern == .adjectiveNoun
-            ? twist.apply(to: nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes, includingBlocked: options.includeBlockedWords))
+            ? respelled(nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes, includingBlocked: options.includeBlockedWords))
             : []
         func makePools(for count: Int, _ transform: ([String]) -> [String]) -> [[String]] {
             var pools: [[String]]
@@ -322,20 +360,34 @@ nonisolated struct UsernameGenerator {
         if options.limitLength {
             let limit = options.maxLength.clamped(to: UsernameOptions.maxLengthRange)
             while true {
-                // Digits are joined with the separator too, so they cost one extra separator.
-                let separators = wordCount - 1 + (digitCount > 0 ? 1 : 0)
+                // Digits and initials are joined with the separator too, so each costs one extra separator.
+                let separators = wordCount - 1 + (digitCount > 0 ? 1 : 0) + (initials.isEmpty ? 0 : 1)
                 while pins.count > wordCount { pins.removeFirst() }
                 let pinnedLength = pins.reduce(0) { $0 + $1.word.utf8.count }
                 let freeSlots = wordCount - pins.count
                 let used = digitCount + separator.utf8.count * separators + pinnedLength
+                    + initials.utf8.count + (gamerTag ? tagLength : 0)
+                // Extras go before words, in this order: digits, the gamer tag, then initials.
+                func dropExtra() -> Bool {
+                    if digitCount > 0 {
+                        digitCount -= 1
+                    } else if gamerTag {
+                        gamerTag = false
+                    } else if !initials.isEmpty {
+                        initials = ""
+                    } else {
+                        return false
+                    }
+                    return true
+                }
                 if freeSlots == 0 {
-                    // Only pinned words are left. Drop digits, then the earliest pin, then shorten the last word.
+                    // Only pinned words are left. Drop extras, then the earliest pin, then shorten the last word.
                     if used <= limit {
                         pools = makePools(for: wordCount) { $0 }
                         break
                     }
-                    if digitCount > 0 {
-                        digitCount -= 1
+                    if dropExtra() {
+                        continue
                     } else if pins.count > 1 {
                         pins.removeFirst()
                     } else {
@@ -350,8 +402,8 @@ nonisolated struct UsernameGenerator {
                     pools = fitting
                     break
                 }
-                if digitCount > 0 {
-                    digitCount -= 1
+                if dropExtra() {
+                    continue
                 } else if wordCount > 1 {
                     wordCount -= 1
                 } else {
@@ -364,7 +416,7 @@ nonisolated struct UsernameGenerator {
                 }
             }
         }
-        return Plan(pools: pools, digitCount: digitCount, separator: separator)
+        return Plan(pools: pools, digitCount: digitCount, separator: separator, initials: initials, gamerTag: gamerTag)
     }
 
     /// A plan plus, when alliterating, each slot's words grouped by first letter.
@@ -400,12 +452,23 @@ nonisolated struct UsernameGenerator {
 
         let wordCase = options.effectiveCases.randomElement(using: &rng)!
         let words = pools.map { $0.randomElement(using: &rng)! }
+        let plan = prepared.plan
         var parts = wordCase.apply(to: words)
-        if prepared.plan.digitCount > 0 {
-            let digits = (0..<prepared.plan.digitCount).map { _ in String(Int.random(in: 0...9, using: &rng)) }
-            parts.append(digits.joined())
+        if !plan.initials.isEmpty {
+            // Initials read as a unit, so they are all capitals or all lowercase.
+            let initials = wordCase == .title || wordCase == .upper ? plan.initials.uppercased() : plan.initials
+            if options.initialsPosition == .start { parts.insert(initials, at: 0) } else { parts.append(initials) }
         }
-        return GeneratedUsername(text: parts.joined(separator: prepared.plan.separator), words: words)
+        if plan.digitCount > 0 {
+            let digits = (0..<plan.digitCount).map { _ in String(Int.random(in: 0...9, using: &rng)) }.joined()
+            if options.numberPosition == .start { parts.insert(digits, at: 0) } else { parts.append(digits) }
+        }
+        var text = parts.joined(separator: plan.separator)
+        if plan.gamerTag {
+            let tag = Self.gamerTagParts(lettersAndDigitsOnly: options.lettersAndDigitsOnly)
+            text = tag.prefix + text + tag.suffix
+        }
+        return GeneratedUsername(text: text, words: words)
     }
 
     private struct PlanKey: Hashable {
@@ -483,7 +546,7 @@ nonisolated struct UsernameGenerator {
                 } else {
                     guard let prepared = prepare(options: options, separator: separator, twist: twist) else { return 0 }
                     let plan = prepared.plan
-                    result = (count(prepared), plan.pools.count + (plan.digitCount > 0 ? 1 : 0) <= 1)
+                    result = (count(prepared), plan.pools.count + (plan.digitCount > 0 ? 1 : 0) + (plan.initials.isEmpty ? 0 : 1) <= 1)
                     shared = result
                 }
                 if result.unjoined {
