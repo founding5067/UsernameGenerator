@@ -80,6 +80,25 @@ nonisolated enum SharedSettings {
         if let v = d.object(forKey: "madeUpWords") as? Bool { options.madeUpWords = v }
         if let v = d.string(forKey: "customWord") { options.pinnedWord = v }
         if let v = d.string(forKey: "customWordPosition").flatMap(PinPosition.init(rawValue:)) { options.pinnedPosition = v }
+        if let v = d.string(forKey: "numberPosition").flatMap(PinPosition.init(rawValue:)) { options.numberPosition = v }
+        if let v = d.object(forKey: "gamerTag") as? Bool { options.gamerTag = v }
+        if let v = d.string(forKey: "initials") { options.initials = v }
+        if let v = d.string(forKey: "initialsPosition").flatMap(PinPosition.init(rawValue:)) { options.initialsPosition = v }
+        if let v = d.string(forKey: hiddenWordsKey) { options.hiddenWords = decodeHiddenWords(v) }
         return options
+    }
+
+    /// Mac only: whether the menu bar extra is shown.
+    static let showInMenuBarKey = "showInMenuBar"
+
+    /// Words you chose never to see again. Stored like the other choices, as one string.
+    static let hiddenWordsKey = "hiddenWords"
+
+    static func encodeHiddenWords(_ words: Set<String>) -> String {
+        words.sorted().joined(separator: ",")
+    }
+
+    static func decodeHiddenWords(_ string: String) -> Set<String> {
+        Set(string.split(separator: ",").map { String($0) })
     }
 }

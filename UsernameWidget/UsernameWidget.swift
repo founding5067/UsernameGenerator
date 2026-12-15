@@ -43,18 +43,35 @@ struct UsernameWidgetEntryView: View {
     var body: some View {
         switch family {
         #if !os(macOS)
+        // On the Lock Screen the whole widget is the reroll button, so a new name comes without opening the app.
         case .accessoryRectangular:
-            VStack(alignment: .leading) {
-                Label("Username", systemImage: "person.crop.circle.badge.plus")
-                    .font(.caption)
-                name(.headline)
+            Button(intent: RefreshUsernameIntent()) {
+                VStack(alignment: .leading) {
+                    Label("Tap for another", systemImage: "arrow.clockwise")
+                        .font(.caption)
+                        .widgetAccentable()
+                    name(.headline)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(entry.username)
+            .accessibilityHint("Shows another username")
         #if os(iOS)
         case .accessoryInline:
             Text(entry.username)
         #endif
         case .accessoryCircular:
-            name(.caption2)
+            Button(intent: RefreshUsernameIntent()) {
+                ZStack {
+                    AccessoryWidgetBackground()
+                    name(.caption2)
+                        .padding(4)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(entry.username)
+            .accessibilityHint("Shows another username")
         #endif
         default:
             VStack(alignment: .leading, spacing: 8) {
@@ -100,7 +117,7 @@ struct UsernameWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Username")
-        .description("A fresh username every hour, using your options from the app.")
+        .description("A fresh username every hour, using your options from the app. Tap it on the Lock Screen for another.")
         .supportedFamilies(Self.families)
     }
 }

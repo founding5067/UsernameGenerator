@@ -4,14 +4,21 @@ A small, private username generator for iPhone, iPad, Mac and Apple Vision Pro.
 
 Pick how many words, a separator, the capitalization, and whether to add digits. You get five options at once, like `QuietOtter4821` or `brave-falcon-07`. Tap one to copy it.
 
-- **Themes:** animals, nature, space, food, ocean, weather, music, colors, fantasy, sports, spooky, tech, mythology or gems vocabularies.
+- **Themes:** animals, nature, space, food, ocean, weather, music, colors, fantasy, sports, spooky, tech, mythology or gems vocabularies. Pick several to mix them.
 - **Made-up words:** switch *Vocabulary* to *Made-up* for pronounceable words that aren't in any dictionary, like `Vorak` or `Telum`. They are built on your device from syllables, and checked against the word filter.
 - **Spelling:** *Leetspeak* turns `Otter` into `0tt3r`, and *No vowels* turns it into `Ottr`. You can pick several.
 - **Your own word:** type a word and it goes at the start or end of every username, like `cole-BraveBadger`.
+- **Initials:** add up to three letters next to the words, like `cb.QuietOtter`. Unlike your own word, they don't take a word slot.
 - **Keep a word:** press and hold a username (right-click on Mac) and choose *Keep “otter”* to hold that word while the rest are rerolled.
+- **Hide a word:** in the same menu, choose *Never Use “otter”* and it won't come up again anywhere: the app, widget, Safari extension, Control Center and Shortcuts. See them all, and bring them back, under *Word filter → Words you hid*.
+- **Gamer style:** wraps the username like `xX_QuietOtter_Xx`.
+- **Numbers first:** put the digits at the start, like `4821QuietOtter`.
+- **Easy to say:** each username is marked *Easy to say*, *Sayable* or *Hard to say*, a rough guess from its letters for reading it out loud.
 - **Patterns:** *Adjective + noun* gives names like `BraveBadger`, and *Alliterate* makes every word start with the same letter.
 - **Strength meter:** shows how many usernames your current settings can produce.
 - **Control Center:** add the *New Username* control to copy a fresh username in one tap.
+- **Widgets:** a new username every hour on the Home Screen, desktop or Lock Screen. Tap *Another* on the Home Screen, or the widget itself on the Lock Screen, for a new one without opening the app.
+- **Menu bar (Mac):** five usernames from the menu bar. Click one to copy it. Turn it off under *Menu bar*.
 - **Site rules:** cap the length (6–30) or allow letters and numbers only. If a limit is tight, digits and then words are dropped so every result fits.
 - **Shortcuts, Siri and Spotlight:** a *Generate Username* action with all the same options.
 - **Keyboard (iPhone and iPad):** add *Username Keyboard* in Settings → General → Keyboard → Keyboards, then tap a username to type it into any app. It has its own quick options (1–3 words, digits, a length limit). It never asks for *Allow Full Access*, so it can't use the network. It has no letter keys and never reads the text around the cursor.
@@ -20,7 +27,7 @@ Pick how many words, a separator, the capitalization, and whether to add digits.
 ## Privacy
 
 - Everything runs on your device. No accounts, analytics, ads or network access.
-- Generated usernames are never saved. Only your option choices are remembered, including the word you type under *Your word*. A word you keep from a result is forgotten when you close the app.
+- Generated usernames are never saved. Only your option choices are remembered, including the word you type under *Your word*, your initials and the words you hide. A word you keep from a result is forgotten when you close the app.
 - Where an app store age law applies (California, Texas, Utah, Louisiana, Alabama), the app asks the system for your age range at launch, at most once a year. The answer is ignored: nothing is blocked, and only the date it last asked is saved.
 - The keyboard does not request Full Access. Apple then keeps it offline and sandboxed, and it can't read your options from the app, so it remembers its own few settings.
 - The Safari extension has no access to websites until you click it (`activeTab`). It only writes into the focused text field, and never reads page content.

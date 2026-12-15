@@ -112,6 +112,18 @@ struct GenerateUsernameIntent: AppIntent {
     @Parameter(title: "Alliterate", default: false)
     var alliterate: Bool
 
+    @Parameter(title: "Digits Position", default: .end)
+    var numberPosition: PinPosition
+
+    @Parameter(title: "Gamer Style (xX_…_Xx)", default: false)
+    var gamerTag: Bool
+
+    @Parameter(title: "Initials")
+    var initials: String?
+
+    @Parameter(title: "Initials Position", default: .start)
+    var initialsPosition: PinPosition
+
     static var parameterSummary: some ParameterSummary {
         Summary("Generate a \(\.$themes) username with \(\.$wordCount) words") {
             \.$separators
@@ -122,7 +134,11 @@ struct GenerateUsernameIntent: AppIntent {
             \.$twists
             \.$yourWord
             \.$yourWordPosition
+            \.$initials
+            \.$initialsPosition
+            \.$gamerTag
             \.$digits
+            \.$numberPosition
             \.$maxLength
             \.$lettersAndDigitsOnly
             \.$includeBlockedWords
@@ -146,7 +162,13 @@ struct GenerateUsernameIntent: AppIntent {
             alliterate: alliterate,
             pinnedWord: yourWord ?? "",
             pinnedPosition: yourWordPosition,
-            madeUpWords: madeUpWords
+            madeUpWords: madeUpWords,
+            numberPosition: numberPosition,
+            gamerTag: gamerTag,
+            initials: initials ?? "",
+            initialsPosition: initialsPosition,
+            // Words you hid in the app stay hidden here too.
+            hiddenWords: SharedSettings.loadOptions().hiddenWords
         )
         let username = UsernameGenerator().generate(options: options)
         return .result(value: username, dialog: "\(username)")
