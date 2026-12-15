@@ -59,4 +59,4 @@ The word list files (`eff_large_wordlist.txt`, `adjectives.txt`, `nouns.txt`, `b
 
 ## License
 
-[PolyForm Strict 1.0.0](https://polyformproject.org/licenses/strict/1.0.0), except the word lists described under Credits. The source is public to read, but you may not distribute it or make changes or derivative works. Noncommercial use is permitted. See [LICENSE](LICENSE).
+[MIT](LICENSE), except the word lists described under Credits, which stay under CC BY 4.0.
