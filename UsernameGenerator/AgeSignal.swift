@@ -17,7 +17,8 @@ import SwiftUI
 ///
 /// Apple says whether a law covers the person (`requiredRegulatoryFeatures`), so no list of states is kept, and nobody
 /// else ever sees Apple's sheet. Where a law applies it asks at most once in 12 months, because Utah (13-76-202(2)) and
-/// Alabama (§9(b)) let an app ask again only once in each 12-month period. The only thing saved is the date it last asked.
+/// Alabama (§9(b)) let an app ask again only once in each 12-month period. The only thing saved is the date it last asked,
+/// and a request that fails saves nothing.
 enum AgeSignal {
     static let storageKey = "ageSignal.lastAsked"
 
@@ -35,6 +36,17 @@ enum AgeSignal {
 
     static func recordAsked(at date: Date, in defaults: UserDefaults) {
         defaults.set(date, forKey: storageKey)
+    }
+
+    /// Makes the request and saves the date only if it went through. A reply of any kind, declining included, counts as
+    /// asked; a request that threw got no answer, so nothing is saved and the next launch tries again.
+    static func ask(savingIn defaults: UserDefaults, request: () async throws -> Void) async {
+        do {
+            try await request()
+        } catch {
+            return
+        }
+        recordAsked(at: .now, in: defaults)
     }
 
     // MARK: One window at a time
@@ -87,11 +99,10 @@ private struct AgeSignalRequest: ViewModifier {
         }
         guard AgeSignal.shouldAsk(lawApplies: lawApplies, lastAsked: AgeSignal.lastAsked(in: defaults), now: .now)
         else { return }
-        // Apple's action isn't Sendable but its call is @concurrent; Apple's own sample calls it from a view like this.
-        nonisolated(unsafe) let requestAgeRange = requestAgeRange
-        // The reply (a range, or declined) and any error are ignored on purpose: the app is the same for everyone.
-        _ = try? await requestAgeRange(ageGates: 18)
-        AgeSignal.recordAsked(at: .now, in: defaults)
+        // The reply (a range, or declined) is ignored on purpose: the app is the same for everyone.
+        await AgeSignal.ask(savingIn: defaults) {
+            _ = try await requestAgeRange(ageGates: 18)
+        }
     }
 }
 
