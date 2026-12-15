@@ -303,7 +303,7 @@ struct ContentView: View {
                 Section {
                     Label("Runs entirely on this device. No accounts, no ads, no tracking, no network.",
                           systemImage: "lock.shield")
-                    Link(destination: URL(string: "https://tangled.org/colebraswell.com/UsernameGenerator")!) {
+                    Link(destination: URL(string: "https://github.com/founding5067/UsernameGenerator")!) {
                         Label("View the Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     Text("Words from the EFF Large Wordlist by the Electronic Frontier Foundation, used under CC BY 4.0, with some words filtered out.")
