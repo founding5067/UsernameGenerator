@@ -177,6 +177,19 @@ final class UsernameGeneratorUITests: XCTestCase {
     }
 
     @MainActor
+    func testReadAloudIsInTheContextMenu() {
+        openContextMenu(on: rows.firstMatch)
+        #if os(macOS)
+        let readAloud = app.menuItems["Read Aloud"]
+        #else
+        let readAloud = app.buttons["Read Aloud"]
+        #endif
+        XCTAssertTrue(readAloud.waitForExistence(timeout: 5))
+        press(readAloud)
+        XCTAssertEqual(rows.count, 5)
+    }
+
+    @MainActor
     func testWordCountChangesUsernames() {
         // Title case with no separator: each word starts with one capital letter.
         XCTAssertTrue(usernames.allSatisfy { capitals(in: $0) == 2 }, "\(usernames)")

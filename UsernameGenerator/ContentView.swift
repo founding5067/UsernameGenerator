@@ -52,6 +52,9 @@ struct ContentView: View {
     /// A word kept from a result while the rest are rerolled. Lives only until you clear it or close the app.
     @State private var keptWord: PinnedWord?
     @State private var copied: String?
+    /// Goes up with every copy, so copying the same username again still gives a tap.
+    @State private var copyCount = 0
+    @State private var speaker = UsernameSpeaker()
     @State private var confirmingReset = false
     /// Worked out when the options change, not on every redraw.
     @State private var combinations = 0.0
@@ -202,8 +205,12 @@ struct ContentView: View {
                         .accessibilityHint("\(saying.label). Copies to the clipboard.")
                         .accessibilityIdentifier("username")
                         .contextMenu {
+                            Button("Read Aloud", systemImage: "speaker.wave.2") {
+                                speaker.speak(generated)
+                            }
                             // One word has nothing left to reroll.
                             if generated.words.count > 1 {
+                                Divider()
                                 ForEach(Array(generated.words.enumerated()), id: \.offset) { index, word in
                                     Button("Keep “\(word)”") {
                                         keptWord = PinnedWord(word: word, position: index == 0 ? .start : .end)
@@ -338,7 +345,7 @@ struct ContentView: View {
                 } header: {
                     Text("Words")
                 } footer: {
-                    Text("Your word takes one of the word slots and can be letters and numbers. Initials (up to three letters) are added next to the words. Press and hold (or right-click) a username to keep one of its words, or to never see a word again.")
+                    Text("Your word takes one of the word slots and can be letters and numbers. Initials (up to three letters) are added next to the words. Press and hold (or right-click) a username to hear it, to keep one of its words, or to never see a word again.")
                 }
 
                 Section("Numbers") {
@@ -464,6 +471,7 @@ struct ContentView: View {
             }
             .formStyle(.grouped)
             .navigationTitle("Username Generator")
+            .sensoryFeedback(.success, trigger: copyCount)
         }
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 640)
@@ -519,6 +527,7 @@ struct ContentView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(name, forType: .string)
         #endif
+        copyCount += 1
         withAnimation { copied = name }
     }
 }
