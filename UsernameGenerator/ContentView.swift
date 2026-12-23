@@ -511,6 +511,7 @@ private struct MultiSelectMenu<Value: SetStorable & Identifiable>: View {
     let plural: String
     let label: (Value) -> String
     @Binding var selection: Set<Value>
+    @Environment(\.isEnabled) private var isEnabled
 
     private var summary: String {
         selection.count == 1 ? label(selection.first!) : "\(selection.count) \(plural)"
@@ -531,6 +532,11 @@ private struct MultiSelectMenu<Value: SetStorable & Identifiable>: View {
                 }
             } label: {
                 Text(summary)
+                    #if os(iOS) || os(visionOS)
+                    // Gray like the Picker rows. In a menu's label, plain `.secondary` is a pale accent color.
+                    // A fixed color doesn't dim by itself when the row is disabled.
+                    .foregroundStyle(Color.secondary.opacity(isEnabled ? 1 : 0.5))
+                    #endif
             }
             .fixedSize()
             .accessibilityIdentifier(id)
