@@ -192,6 +192,7 @@ final class UsernameGeneratorUITests: XCTestCase {
         XCTAssertTrue(usernames.allSatisfy { $0.contains(where: \.isNumber) })
         // Rows below the fold only exist once scrolled to, so bring the toggle and its stepper into view first.
         reveal(app.switches["addNumbers"])
+        reveal(stepperButton("digitCount", up: true))
         XCTAssertTrue(stepperExists("digitCount"))
         toggle("addNumbers")
         wait("Usernames still have numbers") { usernames.allSatisfy { !$0.contains(where: \.isNumber) } }
@@ -469,7 +470,8 @@ final class UsernameGeneratorUITests: XCTestCase {
         wait("The pattern picker is still there") { !element("pattern").exists && element("patternFixed").exists }
         reveal(element("strength"))
         wait("The strength meter did not change") { text("strength") != strength }
-        XCTAssertEqual(rows.count, 5)
+        // Reading the usernames scrolls back up, since rows off screen don't exist.
+        XCTAssertEqual(usernames.count, 5)
     }
 
     @MainActor
@@ -505,6 +507,47 @@ final class UsernameGeneratorUITests: XCTestCase {
         wait("New usernames have a, e, i or o") {
             usernames.allSatisfy { name in !name.lowercased().contains { "aeio".contains($0) } }
         }
+    }
+
+    // MARK: - Avoid lookalikes, Surprise Me and Reset
+
+    @MainActor
+    func testAvoidLookalikesLeavesOutConfusingCharacters() {
+        toggle("avoidLookalikes")
+        let isClear = { (names: [String]) in names.allSatisfy { name in !name.contains { "0O1lI".contains($0) } } }
+        wait("Usernames still have lookalikes") { isClear(usernames) }
+        generate()
+        wait("New usernames have lookalikes") { isClear(usernames) }
+    }
+
+    @MainActor
+    func testResetPutsTheOptionsBack() {
+        let original = text("strength")
+        step("wordCount", up: true)
+        wait("Usernames did not get a third word") { usernames.allSatisfy { capitals(in: $0) == 3 } }
+
+        let reset = app.buttons["resetOptions"]
+        reveal(reset)
+        press(reset)
+        let confirm = app.buttons.matching(NSPredicate(format: "label == %@", "Reset")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "No confirmation appeared")
+        press(confirm)
+
+        wait("The word count was not reset") { usernames.allSatisfy { capitals(in: $0) == 2 } }
+        XCTAssertEqual(text("strength"), original)
+        reveal(reset)
+        XCTAssertFalse(reset.isEnabled, "There is nothing left to reset")
+    }
+
+    @MainActor
+    func testSurpriseMeChangesTheOptions() {
+        let before = usernames
+        press(app.buttons["surpriseMe"])
+        wait("Usernames did not change") { usernames != before }
+        XCTAssertEqual(rows.count, 5)
+        let reset = app.buttons["resetOptions"]
+        reveal(reset)
+        XCTAssertTrue(reset.isEnabled, "The options did not change")
     }
 
     // MARK: - Keyboard section

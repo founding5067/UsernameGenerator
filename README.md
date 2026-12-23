@@ -13,8 +13,11 @@ Pick how many words, a separator, the capitalization, and whether to add digits.
 - **Hide a word:** in the same menu, choose *Never Use “otter”* and it won't come up again anywhere: the app, widget, Safari extension, Control Center and Shortcuts. See them all, and bring them back, under *Word filter → Words you hid*.
 - **Gamer style:** wraps the username like `xX_QuietOtter_Xx`.
 - **Numbers first:** put the digits at the start, like `4821QuietOtter`.
+- **Avoid lookalikes:** leaves out characters that are easy to mix up, `0` and `O`, and `1`, `l` and `I`. Your own word and initials stay as you typed them.
 - **Easy to say:** each username is marked *Easy to say*, *Sayable* or *Hard to say*, a rough guess from its letters for reading it out loud.
 - **Patterns:** *Adjective + noun* gives names like `BraveBadger`, and *Alliterate* makes every word start with the same letter.
+- **Surprise Me:** picks a random style for you, like a theme, separator and capitalization. Your word, initials, *Avoid lookalikes*, site rules and word filter stay as they are.
+- **Reset:** *Reset Options* puts everything back to the defaults. Words you hid stay hidden.
 - **Strength meter:** shows how many usernames your current settings can produce.
 - **Control Center:** add the *New Username* control to copy a fresh username in one tap.
 - **Widgets:** a new username every hour on the Home Screen, desktop or Lock Screen. Tap *Another* on the Home Screen, or the widget itself on the Lock Screen, for a new one without opening the app.
