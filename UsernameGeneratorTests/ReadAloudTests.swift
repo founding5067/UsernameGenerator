@@ -30,4 +30,14 @@ struct ReadAloudTests {
             #expect(username.spokenText == (username.words + digits).joined(separator: " "), "\(username.text)")
         }
     }
+
+    @Test(arguments: [
+        ("ps4", WordTwist.plain, "ps 4"), ("mp3", .plain, "mp 3"), ("ps4", .leet, "ps 4"),
+        ("cole99", .leet, "cole 9 9"), ("otter", .leet, "otter"),
+    ])
+    func yourWordIsReadAsTyped(word: String, twist: WordTwist, expected: String) {
+        let options = UsernameOptions(includeNumber: false, twists: [twist], pinnedWord: word)
+        let name = UsernameGenerator(words: ["sky"]).generateDetailedBatch(options: options, count: 1)[0]
+        #expect(name.spokenText == expected + " sky")
+    }
 }

@@ -13,10 +13,10 @@ extension GeneratedUsername {
     nonisolated var spokenText: String {
         var pieces: [String] = []
         var rest = text[...]
-        for word in words {
+        for (index, word) in words.enumerated() {
             guard let range = rest.range(of: word, options: .caseInsensitive) else { continue }
             pieces += Self.spelledOut(rest[..<range.lowerBound])
-            pieces += Self.spoken(word: word)
+            pieces += ownWords[index].map(Self.split) ?? Self.spoken(word: word)
             rest = rest[range.upperBound...]
         }
         pieces += Self.spelledOut(rest)
@@ -38,7 +38,11 @@ extension GeneratedUsername {
             && !word.contains { "aeio".contains($0) }
             && word.allSatisfy { !$0.isNumber || vowels[$0] != nil }
         if isLeet { return [String(word.map { vowels[$0] ?? $0 })] }
+        return split(word)
+    }
 
+    /// Letters together and digits one at a time: `cole99` becomes `cole`, `9`, `9`.
+    private nonisolated static func split(_ word: String) -> [String] {
         var pieces: [String] = []
         var letters = ""
         for character in word {

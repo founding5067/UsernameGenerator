@@ -13,7 +13,7 @@ Pick how many words, a separator, the capitalization, and whether to add digits.
 - **Hide a word:** in the same menu, choose *Never Use “otter”* and it won't come up again anywhere: the app, widget, Safari extension, Control Center and Shortcuts. See them all, and bring them back, under *Word filter → Words you hid*.
 - **Gamer style:** wraps the username like `xX_QuietOtter_Xx`.
 - **Numbers first:** put the digits at the start, like `4821QuietOtter`.
-- **Avoid lookalikes:** leaves out characters that are easy to mix up, `0` and `O`, and `1`, `l` and `I`. Your own word and initials stay as you typed them.
+- **Avoid lookalikes:** leaves out characters that are easy to mix up, `0` and `O`, and `1`, `l` and `I`. Your own word and initials are kept, but stay lowercase if a capital would add one of these. A theme with too few clear words gets extra words from the full list.
 - **Easy to say:** each username is marked *Easy to say*, *Sayable* or *Hard to say*, a rough guess from its letters for reading it out loud.
 - **Read aloud:** press and hold a username (right-click on Mac) and choose *Read Aloud* to hear it, with the digits read one at a time.
 - **Patterns:** *Adjective + noun* gives names like `BraveBadger`, and *Alliterate* makes every word start with the same letter.

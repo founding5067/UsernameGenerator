@@ -367,7 +367,7 @@ struct ContentView: View {
                 } header: {
                     Text("Easy to read")
                 } footer: {
-                    Text("Leaves out 0 and O, and 1, l and I, which are easy to mix up. Your word and initials stay as you typed them.")
+                    Text("Leaves out 0 and O, and 1, l and I, which are easy to mix up. Your word and initials are kept, but stay lowercase if a capital would add one of these. A theme with too few clear words gets extra words from the full list.")
                 }
 
                 Section {
