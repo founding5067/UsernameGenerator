@@ -124,6 +124,9 @@ struct GenerateUsernameIntent: AppIntent {
     @Parameter(title: "Initials Position", default: .start)
     var initialsPosition: PinPosition
 
+    @Parameter(title: "Avoid Lookalikes (0/O, 1/l/I)", default: false)
+    var avoidLookalikes: Bool
+
     static var parameterSummary: some ParameterSummary {
         Summary("Generate a \(\.$themes) username with \(\.$wordCount) words") {
             \.$separators
@@ -139,6 +142,7 @@ struct GenerateUsernameIntent: AppIntent {
             \.$gamerTag
             \.$digits
             \.$numberPosition
+            \.$avoidLookalikes
             \.$maxLength
             \.$lettersAndDigitsOnly
             \.$includeBlockedWords
@@ -168,7 +172,8 @@ struct GenerateUsernameIntent: AppIntent {
             initials: initials ?? "",
             initialsPosition: initialsPosition,
             // Words you hid in the app stay hidden here too.
-            hiddenWords: SharedSettings.loadOptions().hiddenWords
+            hiddenWords: SharedSettings.loadOptions().hiddenWords,
+            avoidLookalikes: avoidLookalikes
         )
         let username = UsernameGenerator().generate(options: options)
         return .result(value: username, dialog: "\(username)")

@@ -87,6 +87,24 @@ nonisolated enum WordCase: String, CaseIterable, Identifiable, Sendable, SetStor
     }
 }
 
+/// Characters that are easy to mix up when reading a username: 0 and O, and 1, l and I.
+nonisolated enum Lookalikes {
+    static let characters: Set<Character> = ["0", "O", "1", "l", "I"]
+    static let clearDigits = Array("23456789")
+
+    /// The words that stay clear in this capitalization. `isFirst` is whether they start the username,
+    /// which decides what camelCase and Sentence case capitalize.
+    static func clear(_ pool: [String], in wordCase: WordCase, isFirst: Bool) -> [String] {
+        pool.filter { word in
+            // Alternating depends on the letters before the word, so it has to be clear in both cases.
+            let spellings = wordCase == .alternating
+                ? [word.lowercased(), word.uppercased()]
+                : [isFirst ? wordCase.apply(to: [word])[0] : wordCase.apply(to: ["a", word])[1]]
+            return spellings.allSatisfy { !$0.contains(where: characters.contains) }
+        }
+    }
+}
+
 /// Respellings applied to the vocabulary itself, so length limits and counts see the final words.
 nonisolated enum WordTwist: String, CaseIterable, Identifiable, Sendable, SetStorable {
     case plain
@@ -217,6 +235,9 @@ nonisolated struct UsernameOptions: Equatable {
     var initialsPosition = PinPosition.start
     /// Words you never want to see again. Your own word and a kept word are never hidden.
     var hiddenWords: Set<String> = []
+    /// Leaves out characters that are easy to mix up: 0 and O, and 1, l and I.
+    /// Your own word, a kept word and initials were chosen on purpose, so they are never changed.
+    var avoidLookalikes = false
 
     static let initialsMaxLength = 3
 
@@ -305,7 +326,8 @@ nonisolated struct UsernameGenerator {
 
     /// Everything about a username that isn't random: slot vocabularies and the length budget.
     /// With a length limit, digits are dropped first, then words, so a result always fits.
-    private func plan(options: UsernameOptions, separator: WordSeparator, twist: WordTwist) -> Plan? {
+    /// `clearIn` is the capitalization to avoid lookalikes in, or nil to allow them.
+    private func plan(options: UsernameOptions, separator: WordSeparator, twist: WordTwist, clearIn wordCase: WordCase?) -> Plan? {
         var wordCount = options.wordCount.clamped(to: UsernameOptions.wordCountRange)
         // Each takes one of the word slots. They are never filtered, since they were chosen on purpose.
         var pins = options.effectivePins.map { PinnedWord(word: twist.apply(to: $0.word), position: $0.position) }
@@ -337,13 +359,24 @@ nonisolated struct UsernameGenerator {
         let nounPool = pattern == .adjectiveNoun
             ? respelled(nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes, includingBlocked: options.includeBlockedWords))
             : []
+        // Without lookalikes, the first slot can allow different words from the rest. If a small vocabulary
+        // has no clear words at all, it is used as it is, since a username is better than none.
+        func clear(_ pool: [String], isFirst: Bool) -> [String] {
+            guard let wordCase else { return pool }
+            let clear = Lookalikes.clear(pool, in: wordCase, isFirst: isFirst)
+            return clear.isEmpty ? pool : clear
+        }
+        let frontPool = clear(pattern == .random ? anyPool : adjectivePool, isFirst: true)
+        let restPool = wordCase == nil ? frontPool : clear(pattern == .random ? anyPool : adjectivePool, isFirst: false)
+        let lastNounPool = clear(nounPool, isFirst: false)
+        let onlyNounPool = wordCase == nil ? lastNounPool : clear(nounPool, isFirst: true)
         func makePools(for count: Int, _ transform: ([String]) -> [String]) -> [[String]] {
-            var pools: [[String]]
-            switch pattern {
-            case .random:
-                pools = Array(repeating: transform(anyPool), count: count)
-            case .adjectiveNoun:
-                pools = Array(repeating: transform(adjectivePool), count: count - 1) + [transform(nounPool)]
+            // Slots that share a vocabulary share one array.
+            let front = transform(frontPool)
+            let rest = wordCase == nil ? front : transform(restPool)
+            var pools = [front] + Array(repeating: rest, count: count - 1)
+            if pattern == .adjectiveNoun {
+                pools[count - 1] = transform(count == 1 ? onlyNounPool : lastNounPool)
             }
             // Pins at the start fill from the front and pins at the end from the back, in order.
             // With adjective + noun, the start is an adjective slot and the end is the noun slot.
@@ -427,8 +460,8 @@ nonisolated struct UsernameGenerator {
         var letters: [Character] = []
     }
 
-    private func prepare(options: UsernameOptions, separator: WordSeparator, twist: WordTwist) -> Prepared? {
-        guard let plan = plan(options: options, separator: separator, twist: twist) else { return nil }
+    private func prepare(options: UsernameOptions, separator: WordSeparator, twist: WordTwist, clearIn wordCase: WordCase?) -> Prepared? {
+        guard let plan = plan(options: options, separator: separator, twist: twist, clearIn: wordCase) else { return nil }
         guard options.alliterate else { return Prepared(plan: plan) }
         // Slots that share a pool (the same array buffer) are grouped once.
         var buckets: [[Character: [String]]] = []
@@ -444,13 +477,13 @@ nonisolated struct UsernameGenerator {
         return Prepared(plan: plan, buckets: buckets, letters: shared.sorted())
     }
 
-    private func build<R: RandomNumberGenerator>(options: UsernameOptions, prepared: Prepared, using rng: inout R) -> GeneratedUsername {
+    private func build<R: RandomNumberGenerator>(options: UsernameOptions, prepared: Prepared, wordCase chosenCase: WordCase?, using rng: inout R) -> GeneratedUsername {
         var pools = prepared.plan.pools
         if let letter = prepared.letters.randomElement(using: &rng) {
             pools = prepared.buckets.map { $0[letter] ?? [] }
         }
 
-        let wordCase = options.effectiveCases.randomElement(using: &rng)!
+        let wordCase = chosenCase ?? options.effectiveCases.randomElement(using: &rng)!
         let words = pools.map { $0.randomElement(using: &rng)! }
         let plan = prepared.plan
         var parts = wordCase.apply(to: words)
@@ -460,7 +493,11 @@ nonisolated struct UsernameGenerator {
             if options.initialsPosition == .start { parts.insert(initials, at: 0) } else { parts.append(initials) }
         }
         if plan.digitCount > 0 {
-            let digits = (0..<plan.digitCount).map { _ in String(Int.random(in: 0...9, using: &rng)) }.joined()
+            let digits = (0..<plan.digitCount).map { _ in
+                options.avoidLookalikes
+                    ? String(Lookalikes.clearDigits.randomElement(using: &rng)!)
+                    : String(Int.random(in: 0...9, using: &rng))
+            }.joined()
             if options.numberPosition == .start { parts.insert(digits, at: 0) } else { parts.append(digits) }
         }
         var text = parts.joined(separator: plan.separator)
@@ -474,19 +511,22 @@ nonisolated struct UsernameGenerator {
     private struct PlanKey: Hashable {
         var separator: WordSeparator
         var twist: WordTwist
+        /// Only set when avoiding lookalikes, since the capitalization then decides which words can be used.
+        var wordCase: WordCase?
     }
 
-    /// Plans are built once per separator and twist and kept in `cache`, so a batch doesn't repeat that work.
+    /// Plans are built once per separator and twist (and capitalization, when avoiding lookalikes) and kept in `cache`, so a batch doesn't repeat that work.
     private func generate<R: RandomNumberGenerator>(options: UsernameOptions, cache: inout [PlanKey: Prepared], using rng: inout R) -> GeneratedUsername {
         let key = PlanKey(
             separator: options.effectiveSeparators.randomElement(using: &rng)!,
-            twist: options.effectiveTwists.randomElement(using: &rng)!
+            twist: options.effectiveTwists.randomElement(using: &rng)!,
+            wordCase: options.avoidLookalikes ? options.effectiveCases.randomElement(using: &rng)! : nil
         )
         if cache[key] == nil {
-            cache[key] = prepare(options: options, separator: key.separator, twist: key.twist)
+            cache[key] = prepare(options: options, separator: key.separator, twist: key.twist, clearIn: key.wordCase)
         }
         guard let prepared = cache[key] else { return GeneratedUsername(text: "", words: []) }
-        return build(options: options, prepared: prepared, using: &rng)
+        return build(options: options, prepared: prepared, wordCase: key.wordCase, using: &rng)
     }
 
     /// Builds a username from random words, optionally followed by random digits.
@@ -520,12 +560,16 @@ nonisolated struct UsernameGenerator {
         func product(_ pools: [[String]]) -> Double {
             pools.reduce(1) { $0 * Double($1.count) }
         }
-        func count(_ prepared: Prepared) -> Double {
+        /// Styles that look identical for this many words (camel and lower with one word) count once.
+        func distinctCases(wordCount: Int) -> [WordCase] {
+            let sample = Array(repeating: "ab", count: wordCount)
+            var seen = Set<[String]>()
+            return options.effectiveCases.filter { seen.insert($0.apply(to: sample)).inserted }
+        }
+        func count(_ prepared: Prepared, styles: Int) -> Double {
             let plan = prepared.plan
-            // Styles that look identical for this many words (camel and lower with one word) count once.
-            let sample = Array(repeating: "ab", count: plan.pools.count)
-            let styles = Double(Set(options.effectiveCases.map { $0.apply(to: sample) }).count)
-            let digits = pow(10, Double(plan.digitCount)) * styles
+            let digitChoices = options.avoidLookalikes ? Lookalikes.clearDigits.count : 10
+            let digits = pow(Double(digitChoices), Double(plan.digitCount)) * Double(styles)
             guard !prepared.letters.isEmpty else { return product(plan.pools) * digits }
             let words = prepared.letters.reduce(0.0) { total, letter in
                 total + prepared.buckets.reduce(1.0) { $0 * Double($1[letter]?.count ?? 0) }
@@ -544,9 +588,21 @@ nonisolated struct UsernameGenerator {
                 if let shared, !options.limitLength {
                     result = shared
                 } else {
-                    guard let prepared = prepare(options: options, separator: separator, twist: twist) else { return 0 }
+                    // Any style works for the first look, which says how many words fit.
+                    let firstCase = options.avoidLookalikes ? options.effectiveCases.first : nil
+                    guard let prepared = prepare(options: options, separator: separator, twist: twist, clearIn: firstCase) else { return 0 }
                     let plan = prepared.plan
-                    result = (count(prepared), plan.pools.count + (plan.digitCount > 0 ? 1 : 0) + (plan.initials.isEmpty ? 0 : 1) <= 1)
+                    var combinations = 0.0
+                    if options.avoidLookalikes {
+                        // Each style has its own words, so they are counted one at a time.
+                        for wordCase in distinctCases(wordCount: plan.pools.count) {
+                            guard let prepared = prepare(options: options, separator: separator, twist: twist, clearIn: wordCase) else { return 0 }
+                            combinations += count(prepared, styles: 1)
+                        }
+                    } else {
+                        combinations = count(prepared, styles: distinctCases(wordCount: plan.pools.count).count)
+                    }
+                    result = (combinations, plan.pools.count + (plan.digitCount > 0 ? 1 : 0) + (plan.initials.isEmpty ? 0 : 1) <= 1)
                     shared = result
                 }
                 if result.unjoined {

@@ -84,8 +84,35 @@ nonisolated enum SharedSettings {
         if let v = d.object(forKey: "gamerTag") as? Bool { options.gamerTag = v }
         if let v = d.string(forKey: "initials") { options.initials = v }
         if let v = d.string(forKey: "initialsPosition").flatMap(PinPosition.init(rawValue:)) { options.initialsPosition = v }
+        if let v = d.object(forKey: "avoidLookalikes") as? Bool { options.avoidLookalikes = v }
         if let v = d.string(forKey: hiddenWordsKey) { options.hiddenWords = decodeHiddenWords(v) }
         return options
+    }
+
+    /// Writes every option under the keys `loadOptions` reads. A kept word is never saved.
+    static func saveOptions(_ options: UsernameOptions, to d: UserDefaults = defaults) {
+        d.set(options.wordCount, forKey: "wordCount")
+        d.set(WordSeparator.encode(options.separators), forKey: "separators")
+        d.set(WordCase.encode(options.wordCases), forKey: "wordCases")
+        d.set(options.includeNumber, forKey: "includeNumber")
+        d.set(options.digitCount, forKey: "digitCount")
+        d.set(WordTheme.encode(options.themes), forKey: "themes")
+        d.set(options.limitLength, forKey: "limitLength")
+        d.set(options.maxLength, forKey: "maxLength")
+        d.set(options.lettersAndDigitsOnly, forKey: "lettersAndDigitsOnly")
+        d.set(options.includeBlockedWords, forKey: "includeBlockedWords")
+        d.set(WordTwist.encode(options.twists), forKey: "twists")
+        d.set(options.pattern.rawValue, forKey: "pattern")
+        d.set(options.alliterate, forKey: "alliterate")
+        d.set(options.madeUpWords, forKey: "madeUpWords")
+        d.set(options.pinnedWord, forKey: "customWord")
+        d.set(options.pinnedPosition.rawValue, forKey: "customWordPosition")
+        d.set(options.numberPosition.rawValue, forKey: "numberPosition")
+        d.set(options.gamerTag, forKey: "gamerTag")
+        d.set(options.initials, forKey: "initials")
+        d.set(options.initialsPosition.rawValue, forKey: "initialsPosition")
+        d.set(options.avoidLookalikes, forKey: "avoidLookalikes")
+        d.set(encodeHiddenWords(options.hiddenWords), forKey: hiddenWordsKey)
     }
 
     /// Mac only: whether the menu bar extra is shown.
