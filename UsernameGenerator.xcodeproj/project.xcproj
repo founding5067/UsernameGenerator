@@ -29,6 +29,7 @@
             "ContentView.swift",
             "GenerateUsernameIntent.swift",
             "MenuBarView.swift",
+            "ReadAloud.swift",
             "UsernameGeneratorApp.swift",
           ],
         }, {
@@ -39,6 +40,7 @@
             "ContentView.swift",
             "GenerateUsernameIntent.swift",
             "MenuBarView.swift",
+            "ReadAloud.swift",
             "UsernameGeneratorApp.swift",
           ],
         }, {
@@ -50,6 +52,7 @@
             "CopyUsernameIntent.swift",
             "GenerateUsernameIntent.swift",
             "MenuBarView.swift",
+            "ReadAloud.swift",
             "UsernameGeneratorApp.swift",
           ],
         },

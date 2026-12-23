@@ -2,7 +2,7 @@
 
 A small, private username generator for iPhone, iPad, Mac and Apple Vision Pro.
 
-Pick how many words, a separator, the capitalization, and whether to add digits. You get five options at once, like `QuietOtter4821` or `brave-falcon-07`. Tap one to copy it.
+Pick how many words, a separator, the capitalization, and whether to add digits. You get five options at once, like `QuietOtter4821` or `brave-falcon-07`. Tap one to copy it. On iPhone you feel a tap when it's copied.
 
 - **Themes:** animals, nature, space, food, ocean, weather, music, colors, fantasy, sports, spooky, tech, mythology or gems vocabularies. Pick several to mix them.
 - **Made-up words:** switch *Vocabulary* to *Made-up* for pronounceable words that aren't in any dictionary, like `Vorak` or `Telum`. They are built on your device from syllables, and checked against the word filter.
@@ -15,6 +15,7 @@ Pick how many words, a separator, the capitalization, and whether to add digits.
 - **Numbers first:** put the digits at the start, like `4821QuietOtter`.
 - **Avoid lookalikes:** leaves out characters that are easy to mix up, `0` and `O`, and `1`, `l` and `I`. Your own word and initials stay as you typed them.
 - **Easy to say:** each username is marked *Easy to say*, *Sayable* or *Hard to say*, a rough guess from its letters for reading it out loud.
+- **Read aloud:** press and hold a username (right-click on Mac) and choose *Read Aloud* to hear it, with the digits read one at a time.
 - **Patterns:** *Adjective + noun* gives names like `BraveBadger`, and *Alliterate* makes every word start with the same letter.
 - **Surprise Me:** picks a random style for you, like a theme, separator and capitalization. Your word, initials, *Avoid lookalikes*, site rules and word filter stay as they are.
 - **Reset:** *Reset Options* puts everything back to the defaults. Words you hid stay hidden.
