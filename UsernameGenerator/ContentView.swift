@@ -249,9 +249,12 @@ struct ContentView: View {
                 } header: {
                     Text("Tap a username to copy it")
                 } footer: {
-                    Label(strengthText, systemImage: "gauge.with.dots.needle.50percent")
-                        .foregroundStyle(strengthColor)
-                        .accessibilityIdentifier("strength")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(strengthText, systemImage: "gauge.with.dots.needle.50percent")
+                            .foregroundStyle(strengthColor)
+                            .accessibilityIdentifier("strength")
+                        Text("Surprise Me changes the options below to a random style, like a new theme, separator and capitalization. Your word, initials, site rules and word filter stay the same.")
+                    }
                 }
 
                 Section {
