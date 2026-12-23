@@ -75,4 +75,60 @@ struct LookalikeTests {
         #expect(count([.lower, .title], words: 1) == 3)
         #expect(count([.lower], words: 1, digits: true) == 8)
     }
+
+    /// Space has a single word without i, l or o, so every username used to be the same one.
+    @Test(arguments: WordTheme.allCases, WordTwist.allCases)
+    func smallThemesStillGiveVariedClearNames(theme: WordTheme, twist: WordTwist) {
+        var rng = SplitMix64(seed: 7)
+        for wordCase in WordCase.allCases {
+            for pattern in WordPattern.allCases {
+                let options = UsernameOptions(wordCases: [wordCase], includeNumber: false, themes: [theme], twists: [twist],
+                                              pattern: pattern, avoidLookalikes: true)
+                let names = (0..<20).map { _ in UsernameGenerator().generate(options: options, using: &rng) }
+                #expect(names.allSatisfy(isClear), "\(wordCase) \(pattern): \(names)")
+                #expect(Set(names).count > 5, "\(wordCase) \(pattern): \(names)")
+            }
+        }
+    }
+
+    @Test func toppingUpNeverBringsBackHiddenWords() {
+        let hidden: Set<String> = ["venus", "wrath", "bacon"]
+        let options = UsernameOptions(wordCases: [.alternating], themes: [.space], hiddenWords: hidden, avoidLookalikes: true)
+        let words = UsernameGenerator().generateDetailedBatch(options: options, count: 200).flatMap(\.words)
+        #expect(hidden.isDisjoint(with: words))
+    }
+
+    @Test func capitalsNeverAddALookalikeToWhatYouTyped() {
+        let generator = UsernameGenerator(words: ["bat"])
+        func name(_ wordCase: WordCase, word: String = "", kept: String = "", initials: String = "") -> String {
+            generator.generate(options: UsernameOptions(wordCases: [wordCase], includeNumber: false, pinnedWord: word, keptWord: kept,
+                                                        initials: initials, avoidLookalikes: true))
+        }
+        #expect(name(.title, word: "otter") == "otterBat")
+        #expect(name(.upper, kept: "otter") == "otterBAT")
+        #expect(name(.title, initials: "jo") == "joBatBat")
+        // Nothing to gain from lowercase here, so the style applies as usual.
+        #expect(name(.title, word: "cole") == "ColeBat")
+        #expect(name(.title, initials: "cb") == "CBBatBat")
+    }
+
+    @Test func stylesThatLeaveYourWordLowercaseCountOnce() {
+        let options = UsernameOptions(wordCount: 1, wordCases: [.lower, .title], includeNumber: false, pinnedWord: "otter", avoidLookalikes: true)
+        #expect(UsernameGenerator().combinationCount(options: options) == 1)
+    }
+
+    /// The quick check reads bytes, so compare it with really spelling each word out.
+    @Test(arguments: WordCase.allCases, [true, false])
+    func clearMatchesTheRealSpelling(wordCase: WordCase, isFirst: Bool) {
+        for twist in WordTwist.allCases {
+            let pool = twist.apply(to: WordList.eff)
+            let expected = pool.filter { word in
+                let spellings = wordCase == .alternating
+                    ? [word.lowercased(), word.uppercased()]
+                    : [isFirst ? wordCase.apply(to: [word])[0] : wordCase.apply(to: ["a", word])[1]]
+                return spellings.allSatisfy(isClear)
+            }
+            #expect(Lookalikes.clear(pool, in: wordCase, isFirst: isFirst) == expected)
+        }
+    }
 }
