@@ -237,8 +237,14 @@ struct ContentView: View {
                     Button {
                         surpriseMe()
                     } label: {
-                        Label("Surprise Me", systemImage: "dice")
-                            .frame(maxWidth: .infinity)
+                        VStack(spacing: 2) {
+                            Label("Surprise Me", systemImage: "dice")
+                            Text("Switches to a random style")
+                                .font(.caption)
+                                // In a button's label, plain `.secondary` is a pale accent color.
+                                .foregroundStyle(Color.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
@@ -249,12 +255,9 @@ struct ContentView: View {
                 } header: {
                     Text("Tap a username to copy it")
                 } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label(strengthText, systemImage: "gauge.with.dots.needle.50percent")
-                            .foregroundStyle(strengthColor)
-                            .accessibilityIdentifier("strength")
-                        Text("Surprise Me changes the options below to a random style, like a new theme, separator and capitalization. Your word, initials, site rules and word filter stay the same.")
-                    }
+                    Label(strengthText, systemImage: "gauge.with.dots.needle.50percent")
+                        .foregroundStyle(strengthColor)
+                        .accessibilityIdentifier("strength")
                 }
 
                 Section {
