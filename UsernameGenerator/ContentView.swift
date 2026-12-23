@@ -531,12 +531,20 @@ private struct MultiSelectMenu<Value: SetStorable & Identifiable>: View {
                     .disabled(selection == [value])
                 }
             } label: {
+                #if os(iOS) || os(visionOS)
+                HStack(spacing: 5) {
+                    Text(summary)
+                    // The Picker rows draw this themselves. Without it, gray text doesn't look tappable.
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote)
+                        .accessibilityHidden(true)
+                }
+                // Gray like the Picker rows. In a menu's label, plain `.secondary` is a pale accent color.
+                // A fixed color doesn't dim by itself when the row is disabled.
+                .foregroundStyle(Color.secondary.opacity(isEnabled ? 1 : 0.5))
+                #else
                 Text(summary)
-                    #if os(iOS) || os(visionOS)
-                    // Gray like the Picker rows. In a menu's label, plain `.secondary` is a pale accent color.
-                    // A fixed color doesn't dim by itself when the row is disabled.
-                    .foregroundStyle(Color.secondary.opacity(isEnabled ? 1 : 0.5))
-                    #endif
+                #endif
             }
             .fixedSize()
             .accessibilityIdentifier(id)
