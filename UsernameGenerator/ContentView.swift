@@ -42,6 +42,7 @@ struct ContentView: View {
     @AppStorage("gamerTag", store: SharedSettings.defaults) private var gamerTag = UsernameOptions().gamerTag
     @AppStorage("initials", store: SharedSettings.defaults) private var initials = UsernameOptions().initials
     @AppStorage("initialsPosition", store: SharedSettings.defaults) private var initialsPosition = UsernameOptions().initialsPosition
+    @AppStorage("avoidLookalikes", store: SharedSettings.defaults) private var avoidLookalikes = UsernameOptions().avoidLookalikes
     @AppStorage(SharedSettings.hiddenWordsKey, store: SharedSettings.defaults) private var hiddenWordsRaw = ""
     #if os(macOS)
     @AppStorage(SharedSettings.showInMenuBarKey, store: SharedSettings.defaults) private var showInMenuBar = true
@@ -51,6 +52,10 @@ struct ContentView: View {
     /// A word kept from a result while the rest are rerolled. Lives only until you clear it or close the app.
     @State private var keptWord: PinnedWord?
     @State private var copied: String?
+    /// Goes up with every copy, so copying the same username again still gives a tap.
+    @State private var copyCount = 0
+    @State private var speaker = UsernameSpeaker()
+    @State private var confirmingReset = false
     /// Worked out when the options change, not on every redraw.
     @State private var combinations = 0.0
     @Environment(\.scenePhase) private var scenePhase
@@ -58,7 +63,8 @@ struct ContentView: View {
     private static let batchSize = 5
     private let generator = UsernameGenerator()
 
-    private var options: UsernameOptions {
+    /// The choices as saved, before the screen rules and the kept word.
+    private var savedOptions: UsernameOptions {
         UsernameOptions(
             wordCount: wordCount,
             separators: separators,
@@ -80,9 +86,24 @@ struct ContentView: View {
             gamerTag: gamerTag,
             initials: initials,
             initialsPosition: initialsPosition,
-            hiddenWords: hiddenWords
+            hiddenWords: hiddenWords,
+            avoidLookalikes: avoidLookalikes
         )
-        .applyingScreenRules(kept: keptWord)
+    }
+
+    private var options: UsernameOptions { savedOptions.applyingScreenRules(kept: keptWord) }
+
+    /// What Reset goes back to: the defaults, plus the words you hid.
+    private var resetOptions: UsernameOptions { UsernameOptions(hiddenWords: hiddenWords) }
+
+    private func reset() {
+        keptWord = nil
+        SharedSettings.saveOptions(resetOptions)
+    }
+
+    private func surpriseMe() {
+        var rng = SystemRandomNumberGenerator()
+        SharedSettings.saveOptions(options.surprised(using: &rng))
     }
 
     private var hiddenWords: Set<String> { SharedSettings.decodeHiddenWords(hiddenWordsRaw) }
@@ -184,8 +205,12 @@ struct ContentView: View {
                         .accessibilityHint("\(saying.label). Copies to the clipboard.")
                         .accessibilityIdentifier("username")
                         .contextMenu {
+                            Button("Read Aloud", systemImage: "speaker.wave.2") {
+                                speaker.speak(generated)
+                            }
                             // One word has nothing left to reroll.
                             if generated.words.count > 1 {
+                                Divider()
                                 ForEach(Array(generated.words.enumerated()), id: \.offset) { index, word in
                                     Button("Keep “\(word)”") {
                                         keptWord = PinnedWord(word: word, position: index == 0 ? .start : .end)
@@ -214,6 +239,26 @@ struct ContentView: View {
                     .controlSize(.large)
                     .keyboardShortcut("r", modifiers: .command)
                     .accessibilityIdentifier("generate")
+                    .listRowSeparator(.hidden, edges: .bottom)
+
+                    Button {
+                        surpriseMe()
+                    } label: {
+                        VStack(spacing: 2) {
+                            Label("Surprise Me", systemImage: "dice")
+                            Text("Switches to a random style")
+                                .font(.caption)
+                                // In a button's label, plain `.secondary` is a pale accent color.
+                                .foregroundStyle(Color.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .accessibilityHint("Picks a random style. Your word, initials, Avoid lookalikes, site rules and word filter stay the same.")
+                    .accessibilityIdentifier("surpriseMe")
+                    .listRowSeparator(.hidden, edges: .top)
                 } header: {
                     Text("Tap a username to copy it")
                 } footer: {
@@ -300,7 +345,7 @@ struct ContentView: View {
                 } header: {
                     Text("Words")
                 } footer: {
-                    Text("Your word takes one of the word slots and can be letters and numbers. Initials (up to three letters) are added next to the words. Press and hold (or right-click) a username to keep one of its words, or to never see a word again.")
+                    Text("Your word takes one of the word slots and can be letters and numbers. Initials (up to three letters) are added next to the words. Press and hold (or right-click) a username to hear it, to keep one of its words, or to never see a word again.")
                 }
 
                 Section("Numbers") {
@@ -314,6 +359,15 @@ struct ContentView: View {
                         }
                         .accessibilityIdentifier("numberPosition")
                     }
+                }
+
+                Section {
+                    Toggle("Avoid lookalikes", isOn: $avoidLookalikes)
+                        .accessibilityIdentifier("avoidLookalikes")
+                } header: {
+                    Text("Easy to read")
+                } footer: {
+                    Text("Leaves out 0 and O, and 1, l and I, which are easy to mix up. Your word and initials stay as you typed them.")
                 }
 
                 Section {
@@ -345,6 +399,21 @@ struct ContentView: View {
                     Text("Word filter")
                 } footer: {
                     Text("Some words are left out by default because they're crude, violent or otherwise unsuitable. Turn this on to allow them. Words you hide stay hidden either way.")
+                }
+
+                Section {
+                    Button("Reset Options", role: .destructive) {
+                        confirmingReset = true
+                    }
+                    .disabled(savedOptions == resetOptions && keptWord == nil)
+                    .accessibilityIdentifier("resetOptions")
+                    .confirmationDialog("Reset all options?", isPresented: $confirmingReset, titleVisibility: .visible) {
+                        Button("Reset", role: .destructive) { reset() }
+                    } message: {
+                        Text("This also clears your word and initials. Words you hid stay hidden.")
+                    }
+                } footer: {
+                    Text("Puts every option above back to how it started. Words you hid stay hidden.")
                 }
 
                 #if os(macOS)
@@ -402,6 +471,7 @@ struct ContentView: View {
             }
             .formStyle(.grouped)
             .navigationTitle("Username Generator")
+            .sensoryFeedback(.success, trigger: copyCount)
         }
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 640)
@@ -457,6 +527,7 @@ struct ContentView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(name, forType: .string)
         #endif
+        copyCount += 1
         withAnimation { copied = name }
     }
 }
@@ -511,6 +582,7 @@ private struct MultiSelectMenu<Value: SetStorable & Identifiable>: View {
     let plural: String
     let label: (Value) -> String
     @Binding var selection: Set<Value>
+    @Environment(\.isEnabled) private var isEnabled
 
     private var summary: String {
         selection.count == 1 ? label(selection.first!) : "\(selection.count) \(plural)"
@@ -530,7 +602,20 @@ private struct MultiSelectMenu<Value: SetStorable & Identifiable>: View {
                     .disabled(selection == [value])
                 }
             } label: {
+                #if os(iOS) || os(visionOS)
+                HStack(spacing: 5) {
+                    Text(summary)
+                    // The Picker rows draw this themselves. Without it, gray text doesn't look tappable.
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote)
+                        .accessibilityHidden(true)
+                }
+                // Gray like the Picker rows. In a menu's label, plain `.secondary` is a pale accent color.
+                // A fixed color doesn't dim by itself when the row is disabled.
+                .foregroundStyle(Color.secondary.opacity(isEnabled ? 1 : 0.5))
+                #else
                 Text(summary)
+                #endif
             }
             .fixedSize()
             .accessibilityIdentifier(id)
