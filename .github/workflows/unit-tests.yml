@@ -29,17 +29,18 @@ concurrency:
 
 jobs:
   unit-tests:
-    # The Xcode 27 image (macOS 27, Apple silicon). The app targets iOS 27, which older images can't build.
-    runs-on: xcode-27
+    # A standard hosted macOS image (Apple silicon), free on public repos.
+    runs-on: macos-latest
     timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Use Xcode 27.1
+      - name: Show installed Xcode versions and SDKs
         run: |
-          sudo xcode-select --switch /Applications/Xcode_27.1.app
+          ls /Applications | grep Xcode
           xcodebuild -version
+          xcodebuild -showsdks
 
       # Signed ad hoc ("Sign to Run Locally"), so CI needs no Apple account, certificates or profiles.
       - name: Build and run unit tests
@@ -49,7 +50,7 @@ jobs:
             -project UsernameGenerator.xcodeproj \
             -scheme UsernameGenerator \
             -only-testing:UsernameGeneratorTests \
-            -destination 'platform=iOS Simulator,name=iPhone Duo,OS=27.1' \
+            -destination 'generic/platform=iOS Simulator' \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY=- \
