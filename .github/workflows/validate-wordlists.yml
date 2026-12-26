@@ -1,0 +1,109 @@
+# Checks the word-list files the app bundles, with the same rules UsernameGeneratorTests relies on (WordList.swift,
+# UsernameGeneratorTests.swift and WordSourceTests.swift). It runs on Linux in seconds, so it needs no macOS runner. The
+# Xcode build and the unit tests stay on local runs and Xcode Cloud.
+
+name: Validate word lists
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "UsernameGenerator/*.txt"
+      - "UsernameGenerator/themes/*.txt"
+      - ".github/workflows/validate-wordlists.yml"
+  pull_request:
+    paths:
+      - "UsernameGenerator/*.txt"
+      - "UsernameGenerator/themes/*.txt"
+      - ".github/workflows/validate-wordlists.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wordlists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate word lists
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys
+
+          errors = []
+
+          def load(path):
+              # Same parsing as WordList.load: UTF-8, trimmed lines, blank and "#" lines skipped.
+              with open(path, encoding="utf-8") as f:  # fails if not valid UTF-8
+                  lines = [l.strip(" \t") for l in f.read().splitlines()]
+              return [l for l in lines if l and not l.startswith("#")]
+
+          def is_lower_word(w):
+              return all(c.isalpha() and c.islower() for c in w)
+
+          base = "UsernameGenerator"
+          eff = load(f"{base}/eff_large_wordlist.txt")
+          blocked = load(f"{base}/blocked_words.txt")
+          eff_set = set(eff)
+          blocked_set = set(blocked)
+
+          # bundledWordListLoads
+          if len(eff) != 7775:
+              errors.append(f"eff_large_wordlist.txt has {len(eff)} words, the tests expect 7775")
+          bad = [w for w in eff if w not in blocked_set and not is_lower_word(w)]
+          if bad:
+              errors.append(f"eff_large_wordlist.txt has non-lowercase-letter words: {bad[:10]}")
+
+          # blockedWordsAreRemoved
+          if not blocked:
+              errors.append("blocked_words.txt is empty")
+          typos = sorted(blocked_set - eff_set)
+          if typos:
+              errors.append(f"blocked_words.txt has words not in the EFF list (typos?): {typos}")
+
+          # themesAreCleanSubsetsOfEFF
+          for path in sorted(glob.glob(f"{base}/themes/*.txt")):
+              words = load(path)
+              name = os.path.basename(path)
+              missing = [w for w in words if w not in eff_set]
+              hit = [w for w in words if w in blocked_set]
+              if len(words) < 20:
+                  errors.append(f"{name} has {len(words)} words, the tests need at least 20")
+              if missing:
+                  errors.append(f"{name} has words not in the EFF list: {missing}")
+              if hit:
+                  errors.append(f"{name} has blocked words: {hit}")
+
+          # adjectives.txt and nouns.txt are hand-picked EFF subsets
+          for name in ("adjectives", "nouns"):
+              words = load(f"{base}/{name}.txt")
+              missing = [w for w in words if w not in eff_set]
+              if not words:
+                  errors.append(f"{name}.txt is empty")
+              if missing:
+                  errors.append(f"{name}.txt has words not in the EFF list: {missing}")
+
+          # blockedMadeUpFileIsClean
+          frags = load(f"{base}/blocked_madeup.txt")
+          if not frags:
+              errors.append("blocked_madeup.txt is empty")
+          if len(set(frags)) != len(frags):
+              errors.append("blocked_madeup.txt has repeated fragments")
+          for fr in frags:
+              if len(fr) < 3 or not (fr.isascii() and fr.isalpha() and fr.islower()):
+                  errors.append(f"blocked_madeup.txt: {fr!r} must be 3+ lowercase ASCII letters")
+
+          if errors:
+              print("\n".join(f"error: {e}" for e in errors))
+              sys.exit(1)
+          print(f"ok: {len(eff)} EFF words, {len(blocked)} blocked, {len(frags)} made-up fragments")
+          PY
