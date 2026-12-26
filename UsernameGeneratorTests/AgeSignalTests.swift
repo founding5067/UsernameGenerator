@@ -3,6 +3,9 @@
 //  UsernameGeneratorTests
 //
 
+#if canImport(DeclaredAgeRange)
+import DeclaredAgeRange
+#endif
 import Foundation
 import Testing
 
@@ -72,4 +75,16 @@ struct AgeSignalTests {
         await AgeSignal.ask(savingIn: defaults) { throw CocoaError(.featureUnsupported) }
         #expect(AgeSignal.lastAsked(in: defaults) == asked)
     }
+
+    #if canImport(DeclaredAgeRange)
+    /// Turning down Apple's setup arrives as an error, but the person was asked.
+    @MainActor @Test func decliningAppleSetupCountsAsAsked() async throws {
+        let suite = "AgeSignalTests.declinedSetup"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        await AgeSignal.ask(savingIn: defaults) { throw AgeRangeService.Error.declinedOnboarding }
+        #expect(AgeSignal.lastAsked(in: defaults) != nil)
+    }
+    #endif
 }
