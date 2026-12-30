@@ -53,7 +53,7 @@ The EFF list was made for passwords, which nobody else sees, so it includes word
 
 Words come from the [EFF Large Wordlist](https://www.eff.org/dice) by Joseph Bonneau for the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The EFF doesn't endorse this app.
 
-Changed from the original: the dice numbers were removed, and so were the hyphens in words like `t-shirt`. [`blocked_words.txt`](UsernameGenerator/blocked_words.txt) lists the words the generator leaves out by default. [`adjectives.txt`](UsernameGenerator/adjectives.txt), [`nouns.txt`](UsernameGenerator/nouns.txt) and the files in [`themes/`](UsernameGenerator/themes) are hand-picked subsets of the list. The app can also respell words (leetspeak, no vowels).
+Changed from the original: the dice numbers were removed, and so were the hyphens in words like `t-shirt`. [`blocked_words.txt`](UsernameGenerator/blocked_words.txt) lists the words the generator leaves out. [`adjectives.txt`](UsernameGenerator/adjectives.txt), [`nouns.txt`](UsernameGenerator/nouns.txt) and the files in [`themes/`](UsernameGenerator/themes) are hand-picked subsets of the list. The app can also respell words (leetspeak, no vowels).
 
 The word list files (`eff_large_wordlist.txt`, `adjectives.txt`, `nouns.txt`, `blocked_words.txt` and `themes/*.txt`) are under CC BY 4.0, not the license below.
 

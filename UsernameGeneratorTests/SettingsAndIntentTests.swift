@@ -34,7 +34,6 @@ struct SettingsAndIntentTests {
         #expect(!o.limitLength)
         #expect(o.maxLength == 15)
         #expect(!o.lettersAndDigitsOnly)
-        #expect(!o.includeBlockedWords)
         #expect(o.twists == [.plain])
         #expect(o.pattern == .random)
         #expect(!o.alliterate)
@@ -118,7 +117,7 @@ struct SettingsAndIntentTests {
             let options = UsernameOptions(
                 wordCount: 3, separators: [.hyphen, .tilde], wordCases: [.camel, .upper], includeNumber: true, digitCount: 5,
                 themes: [.spooky, .gems], limitLength: true, maxLength: 22, lettersAndDigitsOnly: false,
-                includeBlockedWords: true, twists: [.noVowels], pattern: .adjectiveNoun, alliterate: true,
+                twists: [.noVowels], pattern: .adjectiveNoun, alliterate: true,
                 pinnedWord: "cole", pinnedPosition: .end, madeUpWords: false
             )
             d.set(options.wordCount, forKey: "wordCount")
@@ -130,7 +129,6 @@ struct SettingsAndIntentTests {
             d.set(options.limitLength, forKey: "limitLength")
             d.set(options.maxLength, forKey: "maxLength")
             d.set(options.lettersAndDigitsOnly, forKey: "lettersAndDigitsOnly")
-            d.set(options.includeBlockedWords, forKey: "includeBlockedWords")
             d.set(WordTwist.encode(options.twists), forKey: "twists")
             d.set(options.pattern.rawValue, forKey: "pattern")
             d.set(options.alliterate, forKey: "alliterate")
@@ -152,7 +150,6 @@ struct SettingsAndIntentTests {
         intent.digits = digits
         intent.maxLength = nil
         intent.lettersAndDigitsOnly = false
-        intent.includeBlockedWords = false
         intent.pattern = .random
         intent.alliterate = false
         intent.twists = [.plain]

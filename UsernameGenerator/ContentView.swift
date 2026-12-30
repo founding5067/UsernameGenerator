@@ -27,7 +27,6 @@ struct ContentView: View {
     @AppStorage("limitLength", store: SharedSettings.defaults) private var limitLength = UsernameOptions().limitLength
     @AppStorage("maxLength", store: SharedSettings.defaults) private var maxLength = UsernameOptions().maxLength
     @AppStorage("lettersAndDigitsOnly", store: SharedSettings.defaults) private var lettersAndDigitsOnly = UsernameOptions().lettersAndDigitsOnly
-    @AppStorage("includeBlockedWords", store: SharedSettings.defaults) private var includeBlockedWords = UsernameOptions().includeBlockedWords
 
     @AppStorage("twists", store: SharedSettings.defaults) private var twistsRaw = WordTwist.encode(UsernameOptions().twists)
     @AppStorage("pattern", store: SharedSettings.defaults) private var pattern = UsernameOptions().pattern
@@ -69,7 +68,6 @@ struct ContentView: View {
             limitLength: limitLength,
             maxLength: maxLength,
             lettersAndDigitsOnly: lettersAndDigitsOnly,
-            includeBlockedWords: includeBlockedWords,
             twists: twists,
             pattern: pattern,
             alliterate: alliterate,
@@ -331,20 +329,17 @@ struct ContentView: View {
                     Text("Some sites cap username length or reject punctuation. If a limit is tight, digits and then words are dropped so every result fits.")
                 }
 
-                Section {
-                    Toggle("Include filtered words", isOn: $includeBlockedWords)
-                    if !hiddenWords.isEmpty {
+                if !hiddenWords.isEmpty {
+                    Section {
                         NavigationLink {
                             HiddenWordsView(raw: $hiddenWordsRaw)
                         } label: {
                             LabeledContent("Words you hid", value: "\(hiddenWords.count)")
                         }
                         .accessibilityIdentifier("hiddenWords")
+                    } header: {
+                        Text("Word filter")
                     }
-                } header: {
-                    Text("Word filter")
-                } footer: {
-                    Text("Some words are left out by default because they're crude, violent or otherwise unsuitable. Turn this on to allow them. Words you hide stay hidden either way.")
                 }
 
                 #if os(macOS)
@@ -428,8 +423,7 @@ struct ContentView: View {
             // Load the theme lists now instead of on the first tap that needs them.
             await Task.detached {
                 for theme in WordTheme.allCases {
-                    _ = theme.words(includingBlocked: true)
-                    _ = theme.words(includingBlocked: false)
+                    _ = theme.words
                 }
                 _ = MadeUpWords.pool
                 _ = WordList.adjectives
