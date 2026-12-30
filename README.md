@@ -45,18 +45,14 @@ Help, bug reports and answers to common questions are on the [support page](http
 
 Run the tests with ⌘U.
 
-## Word filter
+## Word lists
 
-The EFF list was made for passwords, which nobody else sees, so it includes words you wouldn't want in a public username (crude, violent, medical, religious and so on). [`UsernameGenerator/blocked_words.txt`](UsernameGenerator/blocked_words.txt) lists the ones the generator skips. To block another word, add it on its own line and rebuild. The tests catch typos.
+We maintain our own lists, so a word can only come up if it's in one of them. [`words.txt`](UsernameGenerator/words.txt) holds every word. [`adjectives.txt`](UsernameGenerator/adjectives.txt), [`nouns.txt`](UsernameGenerator/nouns.txt) and the files in [`themes/`](UsernameGenerator/themes) are picked from it. To add a word, put it in `words.txt` and any list it belongs in. To remove one, delete it from all of them. The tests catch a word that's missing from `words.txt`.
 
-## Credits
+Made-up words are built from syllables, so [`blocked_madeup.txt`](UsernameGenerator/blocked_madeup.txt) lists what they must never spell.
 
-Words come from the [EFF Large Wordlist](https://www.eff.org/dice) by Joseph Bonneau for the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The EFF doesn't endorse this app.
-
-Changed from the original: the dice numbers were removed, and so were the hyphens in words like `t-shirt`. [`blocked_words.txt`](UsernameGenerator/blocked_words.txt) lists the words the generator leaves out. [`adjectives.txt`](UsernameGenerator/adjectives.txt), [`nouns.txt`](UsernameGenerator/nouns.txt) and the files in [`themes/`](UsernameGenerator/themes) are hand-picked subsets of the list. The app can also respell words (leetspeak, no vowels).
-
-The word list files (`eff_large_wordlist.txt`, `adjectives.txt`, `nouns.txt`, `blocked_words.txt` and `themes/*.txt`) are under CC BY 4.0, not the license below.
+Earlier versions used the [EFF Large Wordlist](https://www.eff.org/dice) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The current lists are our own, and share some common words with it.
 
 ## License
 
-[MIT](LICENSE), except the word lists described under Credits, which stay under CC BY 4.0.
+[MIT](LICENSE).
