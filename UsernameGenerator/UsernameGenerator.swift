@@ -192,8 +192,6 @@ nonisolated struct UsernameOptions: Equatable {
     var maxLength = 15
     /// Sites that reject punctuation. Forces the separator to none.
     var lettersAndDigitsOnly = false
-    /// Lets words from blocked_words.txt back into the pool.
-    var includeBlockedWords = false
     /// Each username uses one of these, chosen at random.
     var twists: Set<WordTwist> = [.plain]
     /// Adjectives first and a noun last, like BraveBadger.
@@ -322,7 +320,7 @@ nonisolated struct UsernameGenerator {
             hidden.isEmpty ? pool : pool.filter { !hidden.contains($0) }
         }
         func respelled(_ pool: [String]) -> [String] {
-            unhidden(twist.apply(to: unhidden(pool)))
+            unhidden(twist.apply(to: unhidden(pool))).filter { !WordList.blockedRespellings.contains($0.lowercased()) }
         }
 
         // Made-up words are one vocabulary for every slot, so there are no themes or patterns.
@@ -331,11 +329,11 @@ nonisolated struct UsernameGenerator {
         let anyPool = pattern == .random
             ? respelled(options.madeUpWords
                 ? MadeUpWords.pool
-                : words ?? WordTheme.words(for: options.effectiveThemes, includingBlocked: options.includeBlockedWords))
+                : words ?? WordTheme.words(for: options.effectiveThemes))
             : []
         let adjectivePool = pattern == .adjectiveNoun ? respelled(adjectives ?? words ?? WordList.adjectives) : []
         let nounPool = pattern == .adjectiveNoun
-            ? respelled(nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes, includingBlocked: options.includeBlockedWords))
+            ? respelled(nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes))
             : []
         func makePools(for count: Int, _ transform: ([String]) -> [String]) -> [[String]] {
             var pools: [[String]]

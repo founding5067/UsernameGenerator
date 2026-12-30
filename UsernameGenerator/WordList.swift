@@ -15,6 +15,9 @@ nonisolated enum WordList {
     /// Words that should never appear in a username (see blocked_words.txt).
     static let blocked: Set<String> = Set(load(resource: "blocked_words"))
 
+    /// Respellings of innocent words that read as profanity ("shut" and "deck" without vowels).
+    static let blockedRespellings: Set<String> = ["sht", "dck"]
+
     /// The EFF wordlist minus blocked words. This is what the generator uses.
     static let eff: [String] = effUnfiltered.filter { !blocked.contains($0) }
 
@@ -79,22 +82,18 @@ nonisolated enum WordTheme: String, CaseIterable, Identifiable, Sendable, SetSto
 
     var words: [String] { Self.cache[self] ?? WordList.eff }
 
-    func words(includingBlocked: Bool) -> [String] {
-        includingBlocked ? (Self.unfilteredCache[self] ?? WordList.effUnfiltered) : words
-    }
-
     /// Words for the noun slot of the adjective + noun pattern. Themes are already nouns.
-    func nouns(includingBlocked: Bool) -> [String] {
-        self == .any ? WordList.nouns : words(includingBlocked: includingBlocked)
+    var nouns: [String] {
+        self == .any ? WordList.nouns : words
     }
 
     /// The combined vocabulary of several themes, without repeats.
-    static func words(for themes: [WordTheme], includingBlocked: Bool) -> [String] {
-        union(themes, kind: includingBlocked ? "wordsAll:" : "words:") { $0.words(includingBlocked: includingBlocked) }
+    static func words(for themes: [WordTheme]) -> [String] {
+        union(themes, kind: "words:") { $0.words }
     }
 
-    static func nouns(for themes: [WordTheme], includingBlocked: Bool) -> [String] {
-        union(themes, kind: includingBlocked ? "nounsAll:" : "nouns:") { $0.nouns(includingBlocked: includingBlocked) }
+    static func nouns(for themes: [WordTheme]) -> [String] {
+        union(themes, kind: "nouns:") { $0.nouns }
     }
 
     private static func union(_ themes: [WordTheme], kind: String, _ words: (WordTheme) -> [String]) -> [String] {
@@ -124,10 +123,6 @@ nonisolated enum WordTheme: String, CaseIterable, Identifiable, Sendable, SetSto
     }
 
     private static let unionCache = UnionCache()
-
-    private static let unfilteredCache: [WordTheme: [String]] = Dictionary(uniqueKeysWithValues: allCases.map { theme in
-        (theme, theme == .any ? WordList.effUnfiltered : WordList.load(resource: theme.rawValue))
-    })
 
     private static let cache: [WordTheme: [String]] = Dictionary(uniqueKeysWithValues: allCases.map { theme in
         let words = theme == .any

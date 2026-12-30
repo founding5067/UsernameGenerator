@@ -95,15 +95,6 @@ struct UsernameGeneratorTests {
         #expect(blocked.isEmpty)
     }
 
-    @Test func blockedWordsAreOffByDefaultAndOptIn() {
-        #expect(UsernameOptions().includeBlockedWords == false)
-        #expect(WordTheme.any.words(includingBlocked: true).count == WordList.effUnfiltered.count)
-        #expect(Set(WordTheme.any.words(includingBlocked: false)).isDisjoint(with: WordList.blocked))
-        for theme in WordTheme.allCases {
-            #expect(Set(theme.words).isSubset(of: Set(theme.words(includingBlocked: true))))
-        }
-    }
-
     @Test(arguments: UsernameOptions.maxLengthRange)
     func lengthLimitIsAlwaysRespected(limit: Int) {
         for theme in WordTheme.allCases {
@@ -154,10 +145,10 @@ struct UsernameGeneratorTests {
     }
 
     @Test func overlappingThemesCountWordsOnce() {
-        let all = WordTheme.words(for: [.any, .animals], includingBlocked: false)
+        let all = WordTheme.words(for: [.any, .animals])
         #expect(all.count == Set(all).count)
         #expect(all.count == WordList.eff.count)
-        let both = WordTheme.words(for: [.animals, .colors], includingBlocked: false)
+        let both = WordTheme.words(for: [.animals, .colors])
         #expect(both.count == Set(WordTheme.animals.words).union(WordTheme.colors.words).count)
     }
 
@@ -242,7 +233,7 @@ struct UsernameGeneratorTests {
 
     @Test func adjectiveNounPattern() {
         let adjectives = Set(WordList.adjectives)
-        let nouns = Set(WordTheme.any.nouns(includingBlocked: false))
+        let nouns = Set(WordTheme.any.nouns)
         let options = UsernameOptions(wordCount: 3, separators: [.hyphen], wordCases: [.lower], includeNumber: false,
                                       pattern: .adjectiveNoun)
         for _ in 0..<50 {
@@ -650,16 +641,21 @@ struct UsernameGeneratorTests {
         #expect(g.generate(options: options) == "big-cow")
     }
 
-    @Test func blockedWordsStayOutUnlessAllowed() {
-        let off = UsernameOptions(wordCount: 1, wordCases: [.lower], includeNumber: false)
-        for _ in 0..<300 {
-            #expect(!WordList.blocked.contains(UsernameGenerator().generate(options: off)))
+    @Test func blockedWordsNeverAppear() {
+        for theme in WordTheme.allCases {
+            #expect(Set(theme.words).isDisjoint(with: WordList.blocked))
         }
-        var on = off
-        on.includeBlockedWords = true
-        let unfiltered = Set(WordList.effUnfiltered)
-        for _ in 0..<100 {
-            #expect(unfiltered.contains(UsernameGenerator().generate(options: on)))
+        let options = UsernameOptions(wordCount: 1, wordCases: [.lower], includeNumber: false)
+        for _ in 0..<300 {
+            #expect(!WordList.blocked.contains(UsernameGenerator().generate(options: options)))
+        }
+    }
+
+    @Test func blockedRespellingsNeverAppear() {
+        let g = UsernameGenerator(words: ["shut", "deck", "otter"])
+        let options = UsernameOptions(wordCount: 1, wordCases: [.lower], includeNumber: false, twists: [.noVowels])
+        for _ in 0..<50 {
+            #expect(g.generate(options: options) == "ottr")
         }
     }
 
@@ -766,14 +762,13 @@ struct UsernameGeneratorTests {
             d.set(true, forKey: "limitLength")
             d.set(20, forKey: "maxLength")
             d.set(true, forKey: "lettersAndDigitsOnly")
-            d.set(true, forKey: "includeBlockedWords")
             d.set("adjectiveNoun", forKey: "pattern")
             d.set(true, forKey: "alliterate")
 
             let expected = UsernameOptions(
                 wordCount: 4, separators: [.hyphen, .period], wordCases: [.camel], includeNumber: false, digitCount: 2,
                 themes: [.animals, .space], limitLength: true, maxLength: 20, lettersAndDigitsOnly: true,
-                includeBlockedWords: true, pattern: .adjectiveNoun, alliterate: true
+                pattern: .adjectiveNoun, alliterate: true
             )
             #expect(SharedSettings.loadOptions(from: d) == expected)
         }
