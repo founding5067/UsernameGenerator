@@ -42,6 +42,7 @@ struct SettingsAndIntentTests {
         #expect(o.keptWord.isEmpty)
         #expect(o.keptPosition == .start)
         #expect(!o.madeUpWords)
+        #expect(!o.avoidLookalikes)
     }
 
     // MARK: - Saved settings
