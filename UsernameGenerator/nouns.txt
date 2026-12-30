@@ -24,7 +24,6 @@ brook
 bubble
 buffalo
 bunny
-bush
 cabbage
 cactus
 canary
