@@ -176,7 +176,7 @@ struct SettingsAndIntentTests {
 
     @Test func intentWithoutYourWordUsesRealWords() async throws {
         let value = try await makeIntent().perform().value ?? ""
-        #expect(WordList.eff.contains(value), "\(value)")
+        #expect(WordList.all.contains(value), "\(value)")
     }
 
     @Test func intentAppliesSpellings() async throws {

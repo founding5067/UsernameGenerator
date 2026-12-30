@@ -51,46 +51,36 @@ jobs:
               return all(c.isalpha() and c.islower() for c in w)
 
           base = "UsernameGenerator"
-          eff = load(f"{base}/eff_large_wordlist.txt")
-          blocked = load(f"{base}/blocked_words.txt")
-          eff_set = set(eff)
-          blocked_set = set(blocked)
+          words = load(f"{base}/words.txt")
+          word_set = set(words)
 
           # bundledWordListLoads
-          if len(eff) != 7775:
-              errors.append(f"eff_large_wordlist.txt has {len(eff)} words, the tests expect 7775")
-          bad = [w for w in eff if w not in blocked_set and not is_lower_word(w)]
+          if len(words) < 3000:
+              errors.append(f"words.txt has {len(words)} words, the tests need at least 3000")
+          if len(word_set) != len(words):
+              errors.append("words.txt has repeated words")
+          bad = [w for w in words if not (len(w) >= 2 and w.isascii() and is_lower_word(w))]
           if bad:
-              errors.append(f"eff_large_wordlist.txt has non-lowercase-letter words: {bad[:10]}")
+              errors.append(f"words.txt has words that aren't lowercase letters: {bad[:10]}")
 
-          # blockedWordsAreRemoved
-          if not blocked:
-              errors.append("blocked_words.txt is empty")
-          typos = sorted(blocked_set - eff_set)
-          if typos:
-              errors.append(f"blocked_words.txt has words not in the EFF list (typos?): {typos}")
-
-          # themesAreCleanSubsetsOfEFF
+          # themesComeFromTheWordList
           for path in sorted(glob.glob(f"{base}/themes/*.txt")):
-              words = load(path)
+              picked = load(path)
               name = os.path.basename(path)
-              missing = [w for w in words if w not in eff_set]
-              hit = [w for w in words if w in blocked_set]
-              if len(words) < 20:
-                  errors.append(f"{name} has {len(words)} words, the tests need at least 20")
+              missing = [w for w in picked if w not in word_set]
+              if len(picked) < 20:
+                  errors.append(f"{name} has {len(picked)} words, the tests need at least 20")
               if missing:
-                  errors.append(f"{name} has words not in the EFF list: {missing}")
-              if hit:
-                  errors.append(f"{name} has blocked words: {hit}")
+                  errors.append(f"{name} has words not in words.txt: {missing}")
 
-          # adjectives.txt and nouns.txt are hand-picked EFF subsets
+          # patternWordListsComeFromTheWordList
           for name in ("adjectives", "nouns"):
-              words = load(f"{base}/{name}.txt")
-              missing = [w for w in words if w not in eff_set]
-              if not words:
-                  errors.append(f"{name}.txt is empty")
+              picked = load(f"{base}/{name}.txt")
+              missing = [w for w in picked if w not in word_set]
+              if len(picked) < 100:
+                  errors.append(f"{name}.txt has {len(picked)} words, the tests need at least 100")
               if missing:
-                  errors.append(f"{name}.txt has words not in the EFF list: {missing}")
+                  errors.append(f"{name}.txt has words not in words.txt: {missing}")
 
           # blockedMadeUpFileIsClean
           frags = load(f"{base}/blocked_madeup.txt")
@@ -105,5 +95,5 @@ jobs:
           if errors:
               print("\n".join(f"error: {e}" for e in errors))
               sys.exit(1)
-          print(f"ok: {len(eff)} EFF words, {len(blocked)} blocked, {len(frags)} made-up fragments")
+          print(f"ok: {len(words)} words, {len(frags)} made-up fragments")
           PY

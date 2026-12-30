@@ -13,19 +13,10 @@ struct UsernameGeneratorTests {
     private let generator = UsernameGenerator(words: ["alpha", "bravo", "charlie"])
 
     @Test func bundledWordListLoads() {
-        #expect(WordList.effUnfiltered.count == 7775)
-        #expect(WordList.eff.count == WordList.effUnfiltered.count - WordList.blocked.count)
-        let allLowercase = WordList.eff.allSatisfy { $0.allSatisfy(\.isLowercase) }
-        #expect(allLowercase)
-    }
-
-    @Test func blockedWordsAreRemoved() {
-        let unfiltered = Set(WordList.effUnfiltered)
-        let typos = WordList.blocked.subtracting(unfiltered).sorted()
-        let leaked = Set(WordList.eff).intersection(WordList.blocked).sorted()
-        #expect(!WordList.blocked.isEmpty)
-        #expect(typos.isEmpty, "Blocked words not in the EFF list (typos?): \(typos)")
-        #expect(leaked.isEmpty)
+        #expect(WordList.all.count >= 3000)
+        #expect(Set(WordList.all).count == WordList.all.count)
+        let wellFormed = WordList.all.allSatisfy { $0.count >= 2 && $0.allSatisfy { $0.isASCII && $0.isLowercase } }
+        #expect(wellFormed)
     }
 
     @Test(arguments: UsernameOptions.wordCountRange)
@@ -85,14 +76,12 @@ struct UsernameGeneratorTests {
     }
 
     @Test(arguments: WordTheme.allCases.filter { $0 != .any })
-    func themesAreCleanSubsetsOfEFF(theme: WordTheme) {
+    func themesComeFromTheWordList(theme: WordTheme) {
         let words = theme.words
-        let eff = Set(WordList.effUnfiltered)
-        let notInEFF = words.filter { !eff.contains($0) }
-        let blocked = words.filter { WordList.blocked.contains($0) }
+        let all = Set(WordList.all)
+        let missing = words.filter { !all.contains($0) }
         #expect(words.count >= 20)
-        #expect(notInEFF.isEmpty, "Not in EFF list: \(notInEFF)")
-        #expect(blocked.isEmpty)
+        #expect(missing.isEmpty, "Not in words.txt: \(missing)")
     }
 
     @Test(arguments: UsernameOptions.maxLengthRange)
@@ -147,7 +136,7 @@ struct UsernameGeneratorTests {
     @Test func overlappingThemesCountWordsOnce() {
         let all = WordTheme.words(for: [.any, .animals])
         #expect(all.count == Set(all).count)
-        #expect(all.count == WordList.eff.count)
+        #expect(all.count == WordList.all.count)
         let both = WordTheme.words(for: [.animals, .colors])
         #expect(both.count == Set(WordTheme.animals.words).union(WordTheme.colors.words).count)
     }
@@ -220,14 +209,13 @@ struct UsernameGeneratorTests {
         #expect(value.count <= 12)
     }
 
-    @Test func patternWordListsAreCleanSubsetsOfEFF() {
-        let eff = Set(WordList.effUnfiltered)
+    @Test func patternWordListsComeFromTheWordList() {
+        let all = Set(WordList.all)
         #expect(WordList.adjectives.count >= 100)
         #expect(WordList.nouns.count >= 100)
         for list in [WordList.adjectives, WordList.nouns] {
-            let notInEFF = list.filter { !eff.contains($0) }
-            #expect(notInEFF.isEmpty, "Not in EFF list: \(notInEFF)")
-            #expect(Set(list).isDisjoint(with: WordList.blocked))
+            let missing = list.filter { !all.contains($0) }
+            #expect(missing.isEmpty, "Not in words.txt: \(missing)")
         }
     }
 
@@ -497,13 +485,13 @@ struct UsernameGeneratorTests {
         #expect(Set(pool).count == pool.count)
         let wellFormed = pool.allSatisfy { (4...8).contains($0.count) && $0.allSatisfy { $0.isASCII && $0.isLowercase } }
         #expect(wellFormed)
-        let realWords = Set(WordList.effUnfiltered)
+        let realWords = Set(WordList.all)
         #expect(pool.filter(realWords.contains).count < pool.count / 100, "Made-up words should rarely be real words")
     }
 
     @Test func madeUpPoolHasNoBlockedFragments() {
         let fragments = MadeUpWords.blockedFragments
-        #expect(fragments.count > WordList.blocked.count / 2)
+        #expect(fragments.count >= 50)
         #expect(fragments.contains("shit") && fragments.contains("ass"))
         // Checking every word against every fragment would be slow, so check an even sample.
         let pool = MadeUpWords.pool
@@ -639,16 +627,6 @@ struct UsernameGeneratorTests {
         let options = UsernameOptions(wordCount: 2, separators: [.hyphen], wordCases: [.lower], includeNumber: false,
                                       pattern: .adjectiveNoun, alliterate: true)
         #expect(g.generate(options: options) == "big-cow")
-    }
-
-    @Test func blockedWordsNeverAppear() {
-        for theme in WordTheme.allCases {
-            #expect(Set(theme.words).isDisjoint(with: WordList.blocked))
-        }
-        let options = UsernameOptions(wordCount: 1, wordCases: [.lower], includeNumber: false)
-        for _ in 0..<300 {
-            #expect(!WordList.blocked.contains(UsernameGenerator().generate(options: options)))
-        }
     }
 
     @Test func blockedRespellingsNeverAppear() {

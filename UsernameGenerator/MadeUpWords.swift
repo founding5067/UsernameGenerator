@@ -16,11 +16,10 @@ nonisolated enum MadeUpWords {
     /// Every word is two syllables of 2 to 4 letters each, so 4 to 8 letters. The order is fixed, so a seeded generator is reproducible.
     static let pool: [String] = build()
 
-    /// Parts of words that must not show up anywhere in a made-up word: every blocked word of three or
-    /// more letters, plus the fragments in blocked_madeup.txt.
+    /// Parts of words that must not show up anywhere in a made-up word (see blocked_madeup.txt).
     static let blockedFragments: Set<String> = {
         let extra = WordList.load(resource: "blocked_madeup")
-        return Set(WordList.blocked.union(extra).filter { $0.count >= 3 })
+        return Set(extra.filter { $0.count >= 3 })
     }()
 
     static func build() -> [String] {

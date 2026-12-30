@@ -82,14 +82,14 @@ struct WordSourceTests {
 
     @Test(arguments: WordTwist.allCases)
     func twistedPoolsHaveNoEmptyWordsOrRepeats(twist: WordTwist) {
-        let pool = twist.apply(to: WordList.eff)
+        let pool = twist.apply(to: WordList.all)
         #expect(!pool.contains(""))
         #expect(Set(pool).count == pool.count)
         #expect(!pool.isEmpty)
     }
 
     @Test func noVowelsKeepsEveryWordsFirstLetter() {
-        for word in WordList.eff {
+        for word in WordList.all {
             #expect(WordTwist.noVowels.apply(to: word).first == word.first, "\(word)")
         }
     }
