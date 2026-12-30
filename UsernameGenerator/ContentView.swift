@@ -27,7 +27,6 @@ struct ContentView: View {
     @AppStorage("limitLength", store: SharedSettings.defaults) private var limitLength = UsernameOptions().limitLength
     @AppStorage("maxLength", store: SharedSettings.defaults) private var maxLength = UsernameOptions().maxLength
     @AppStorage("lettersAndDigitsOnly", store: SharedSettings.defaults) private var lettersAndDigitsOnly = UsernameOptions().lettersAndDigitsOnly
-    @AppStorage("includeBlockedWords", store: SharedSettings.defaults) private var includeBlockedWords = UsernameOptions().includeBlockedWords
 
     @AppStorage("twists", store: SharedSettings.defaults) private var twistsRaw = WordTwist.encode(UsernameOptions().twists)
     @AppStorage("pattern", store: SharedSettings.defaults) private var pattern = UsernameOptions().pattern
@@ -75,7 +74,6 @@ struct ContentView: View {
             limitLength: limitLength,
             maxLength: maxLength,
             lettersAndDigitsOnly: lettersAndDigitsOnly,
-            includeBlockedWords: includeBlockedWords,
             twists: twists,
             pattern: pattern,
             alliterate: alliterate,
@@ -385,20 +383,17 @@ struct ContentView: View {
                     Text("Some sites cap username length or reject punctuation. If a limit is tight, digits and then words are dropped so every result fits.")
                 }
 
-                Section {
-                    Toggle("Include filtered words", isOn: $includeBlockedWords)
-                    if !hiddenWords.isEmpty {
+                if !hiddenWords.isEmpty {
+                    Section {
                         NavigationLink {
                             HiddenWordsView(raw: $hiddenWordsRaw)
                         } label: {
                             LabeledContent("Words you hid", value: "\(hiddenWords.count)")
                         }
                         .accessibilityIdentifier("hiddenWords")
+                    } header: {
+                        Text("Word filter")
                     }
-                } header: {
-                    Text("Word filter")
-                } footer: {
-                    Text("Some words are left out by default because they're crude, violent or otherwise unsuitable. Turn this on to allow them. Words you hide stay hidden either way.")
                 }
 
                 Section {
@@ -459,10 +454,6 @@ struct ContentView: View {
                     Link(destination: URL(string: "https://github.com/founding5067/UsernameGenerator")!) {
                         Label("View the Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
-                    // CC BY 4.0 credit: the creator, links to the list and the license, and what was changed.
-                    Text("Words from the [EFF Large Wordlist](https://www.eff.org/dice) by Joseph Bonneau for the Electronic Frontier Foundation, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed from the original: the dice numbers and hyphens were removed, some words are filtered out, the themes are hand-picked subsets, and words can be respelled. The EFF doesn't endorse this app.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 } header: {
                     Text("About")
                 } footer: {
@@ -498,8 +489,7 @@ struct ContentView: View {
             // Load the theme lists now instead of on the first tap that needs them.
             await Task.detached {
                 for theme in WordTheme.allCases {
-                    _ = theme.words(includingBlocked: true)
-                    _ = theme.words(includingBlocked: false)
+                    _ = theme.words
                 }
                 _ = MadeUpWords.pool
                 _ = WordList.adjectives

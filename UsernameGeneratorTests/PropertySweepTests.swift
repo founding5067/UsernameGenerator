@@ -31,7 +31,6 @@ struct PropertySweepTests {
         o.limitLength = Bool.random(using: &rng)
         o.maxLength = Int.random(in: UsernameOptions.maxLengthRange, using: &rng)
         o.lettersAndDigitsOnly = Bool.random(using: &rng)
-        o.includeBlockedWords = Bool.random(using: &rng)
         o.twists = subset(WordTwist.self, using: &rng)
         o.pattern = WordPattern.allCases.randomElement(using: &rng)!
         o.alliterate = Bool.random(using: &rng)

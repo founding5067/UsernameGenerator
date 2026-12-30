@@ -15,14 +15,14 @@ struct WordSourceTests {
 
     @Test(arguments: WordTheme.allCases.filter { $0 != .any })
     func themeHasEnoughUniqueWords(theme: WordTheme) {
-        let words = theme.words(includingBlocked: true)
+        let words = theme.words
         #expect(words.count >= 20, "\(theme) has only \(words.count) words")
         #expect(Set(words).count == words.count, "\(theme) has repeated words")
     }
 
     @Test(arguments: WordTheme.allCases.filter { $0 != .any })
     func themeWordsAreLowercaseLetters(theme: WordTheme) {
-        let bad = theme.words(includingBlocked: true).filter { !$0.allSatisfy { $0.isASCII && $0.isLowercase && $0.isLetter } }
+        let bad = theme.words.filter { !$0.allSatisfy { $0.isASCII && $0.isLowercase && $0.isLetter } }
         #expect(bad.isEmpty, "\(bad)")
     }
 
@@ -51,7 +51,7 @@ struct WordSourceTests {
 
     @Test(arguments: WordTheme.allCases)
     func themeNounsAreNeverEmpty(theme: WordTheme) {
-        #expect(!theme.nouns(includingBlocked: false).isEmpty)
+        #expect(!theme.nouns.isEmpty)
     }
 
     // MARK: - Spelling twists
@@ -82,14 +82,14 @@ struct WordSourceTests {
 
     @Test(arguments: WordTwist.allCases)
     func twistedPoolsHaveNoEmptyWordsOrRepeats(twist: WordTwist) {
-        let pool = twist.apply(to: WordList.eff)
+        let pool = twist.apply(to: WordList.all)
         #expect(!pool.contains(""))
         #expect(Set(pool).count == pool.count)
         #expect(!pool.isEmpty)
     }
 
     @Test func noVowelsKeepsEveryWordsFirstLetter() {
-        for word in WordList.eff {
+        for word in WordList.all {
             #expect(WordTwist.noVowels.apply(to: word).first == word.first, "\(word)")
         }
     }

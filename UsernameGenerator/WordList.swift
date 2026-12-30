@@ -2,27 +2,23 @@
 //  WordList.swift
 //  UsernameGenerator
 //
-//  The EFF Large Wordlist (7,775 words after removing hyphens) by the Electronic Frontier Foundation,
-//  used under CC BY 4.0. https://www.eff.org/dice
+//  The words the generator can use. We maintain these lists ourselves: a word appears only if someone added it.
 //
 
 import Foundation
 
 nonisolated enum WordList {
-    /// The full bundled EFF large wordlist, exactly as shipped.
-    static let effUnfiltered: [String] = load(resource: "eff_large_wordlist")
+    /// Respellings of innocent words that read as profanity ("shut" and "deck" without vowels).
+    static let blockedRespellings: Set<String> = ["sht", "dck"]
 
-    /// Words that should never appear in a username (see blocked_words.txt).
-    static let blocked: Set<String> = Set(load(resource: "blocked_words"))
+    /// Every approved word (see words.txt). The other lists are picked from this one.
+    static let all: [String] = load(resource: "words")
 
-    /// The EFF wordlist minus blocked words. This is what the generator uses.
-    static let eff: [String] = effUnfiltered.filter { !blocked.contains($0) }
+    /// Adjectives for the adjective + noun pattern.
+    static let adjectives: [String] = load(resource: "adjectives")
 
-    /// Hand-picked adjectives from the EFF list, for the adjective + noun pattern.
-    static let adjectives: [String] = load(resource: "adjectives").filter { !blocked.contains($0) }
-
-    /// Hand-picked nouns from the EFF list, used for the noun slot when the theme is Any.
-    static let nouns: [String] = load(resource: "nouns").filter { !blocked.contains($0) }
+    /// Nouns for the noun slot when the theme is Any.
+    static let nouns: [String] = load(resource: "nouns")
 
     static func load(resource: String) -> [String] {
         guard let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
@@ -37,7 +33,7 @@ nonisolated enum WordList {
     }
 }
 
-/// Optional vocabularies. Each theme file is a hand-picked subset of the EFF list.
+/// Optional vocabularies. Each theme file is picked from words.txt.
 nonisolated enum WordTheme: String, CaseIterable, Identifiable, Sendable, SetStorable {
     case any
     case animals
@@ -77,24 +73,20 @@ nonisolated enum WordTheme: String, CaseIterable, Identifiable, Sendable, SetSto
         }
     }
 
-    var words: [String] { Self.cache[self] ?? WordList.eff }
-
-    func words(includingBlocked: Bool) -> [String] {
-        includingBlocked ? (Self.unfilteredCache[self] ?? WordList.effUnfiltered) : words
-    }
+    var words: [String] { Self.cache[self] ?? WordList.all }
 
     /// Words for the noun slot of the adjective + noun pattern. Themes are already nouns.
-    func nouns(includingBlocked: Bool) -> [String] {
-        self == .any ? WordList.nouns : words(includingBlocked: includingBlocked)
+    var nouns: [String] {
+        self == .any ? WordList.nouns : words
     }
 
     /// The combined vocabulary of several themes, without repeats.
-    static func words(for themes: [WordTheme], includingBlocked: Bool) -> [String] {
-        union(themes, kind: includingBlocked ? "wordsAll:" : "words:") { $0.words(includingBlocked: includingBlocked) }
+    static func words(for themes: [WordTheme]) -> [String] {
+        union(themes, kind: "words:") { $0.words }
     }
 
-    static func nouns(for themes: [WordTheme], includingBlocked: Bool) -> [String] {
-        union(themes, kind: includingBlocked ? "nounsAll:" : "nouns:") { $0.nouns(includingBlocked: includingBlocked) }
+    static func nouns(for themes: [WordTheme]) -> [String] {
+        union(themes, kind: "nouns:") { $0.nouns }
     }
 
     private static func union(_ themes: [WordTheme], kind: String, _ words: (WordTheme) -> [String]) -> [String] {
@@ -125,14 +117,8 @@ nonisolated enum WordTheme: String, CaseIterable, Identifiable, Sendable, SetSto
 
     private static let unionCache = UnionCache()
 
-    private static let unfilteredCache: [WordTheme: [String]] = Dictionary(uniqueKeysWithValues: allCases.map { theme in
-        (theme, theme == .any ? WordList.effUnfiltered : WordList.load(resource: theme.rawValue))
-    })
-
     private static let cache: [WordTheme: [String]] = Dictionary(uniqueKeysWithValues: allCases.map { theme in
-        let words = theme == .any
-            ? WordList.eff
-            : WordList.load(resource: theme.rawValue).filter { !WordList.blocked.contains($0) }
+        let words = theme == .any ? WordList.all : WordList.load(resource: theme.rawValue)
         return (theme, words)
     })
 }

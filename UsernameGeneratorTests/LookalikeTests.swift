@@ -121,7 +121,7 @@ struct LookalikeTests {
     @Test(arguments: WordCase.allCases, [true, false])
     func clearMatchesTheRealSpelling(wordCase: WordCase, isFirst: Bool) {
         for twist in WordTwist.allCases {
-            let pool = twist.apply(to: WordList.eff)
+            let pool = twist.apply(to: WordList.all)
             let expected = pool.filter { word in
                 let spellings = wordCase == .alternating
                     ? [word.lowercased(), word.uppercased()]

@@ -19,6 +19,9 @@ import SwiftUI
 /// else ever sees Apple's sheet. Where a law applies it asks at most once in 12 months, because Utah (13-76-202(2)) and
 /// Alabama (§9(b)) let an app ask again only once in each 12-month period. The only thing saved is the date it last asked,
 /// and a request that fails saves nothing.
+///
+/// For California, Apple shares an age category by itself only for Apple Accounts created from 2027-01-01, on iOS, iPadOS
+/// and macOS 27.3 or later (https://developer.apple.com/support/age-assurance/, read 2026-12-25).
 enum AgeSignal {
     static let storageKey = "ageSignal.lastAsked"
 
@@ -38,15 +41,25 @@ enum AgeSignal {
         defaults.set(date, forKey: storageKey)
     }
 
-    /// Makes the request and saves the date only if it went through. A reply of any kind, declining included, counts as
-    /// asked; a request that threw got no answer, so nothing is saved and the next launch tries again.
+    /// Makes the request and saves the date only if the person answered it: shared, declined, or turned down Apple's own
+    /// setup, which arrives as an error. Any other error (no network, say) got no answer, so nothing is saved and the
+    /// next launch tries again.
     static func ask(savingIn defaults: UserDefaults, request: () async throws -> Void) async {
         do {
             try await request()
         } catch {
-            return
+            guard isAnswer(error) else { return }
         }
         recordAsked(at: .now, in: defaults)
+    }
+
+    /// Whether an error is the person turning down Apple's age range setup. Without saving the date for it, they would
+    /// be asked again at every launch.
+    private static func isAnswer(_ error: any Error) -> Bool {
+        #if canImport(DeclaredAgeRange)
+        if case AgeRangeService.Error.declinedOnboarding = error { return true }
+        #endif
+        return false
     }
 
     // MARK: One window at a time

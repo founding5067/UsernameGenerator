@@ -11,7 +11,7 @@ struct SurpriseAndResetTests {
     /// Every option set to something other than its default.
     private let custom = UsernameOptions(
         wordCount: 4, separators: [.hyphen, .none], wordCases: [.lower, .upper], includeNumber: false, digitCount: 6,
-        themes: [.space, .food], limitLength: true, maxLength: 22, lettersAndDigitsOnly: true, includeBlockedWords: true,
+        themes: [.space, .food], limitLength: true, maxLength: 22, lettersAndDigitsOnly: true,
         twists: [.leet], pattern: .adjectiveNoun, alliterate: true, pinnedWord: "cole", pinnedPosition: .end,
         madeUpWords: true, numberPosition: .start, gamerTag: true, initials: "cb", initialsPosition: .end,
         hiddenWords: ["otter", "badger"], avoidLookalikes: true
@@ -59,7 +59,6 @@ struct SurpriseAndResetTests {
             #expect(o.limitLength == custom.limitLength)
             #expect(o.maxLength == custom.maxLength)
             #expect(o.lettersAndDigitsOnly == custom.lettersAndDigitsOnly)
-            #expect(o.includeBlockedWords == custom.includeBlockedWords)
             #expect(o.avoidLookalikes == custom.avoidLookalikes)
             #expect(o.hiddenWords == custom.hiddenWords)
         }

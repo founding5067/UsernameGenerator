@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The word lists in UsernameGenerator/eff_large_wordlist.txt, adjectives.txt, nouns.txt,
-blocked_words.txt and themes/*.txt are not covered by the license above. They come from
-the EFF Large Wordlist by Joseph Bonneau for the Electronic Frontier Foundation
-(https://www.eff.org/dice) and are licensed under CC BY 4.0
-(https://creativecommons.org/licenses/by/4.0/). See README.md for what was changed.

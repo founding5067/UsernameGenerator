@@ -73,7 +73,6 @@ nonisolated enum SharedSettings {
         if let v = d.object(forKey: "limitLength") as? Bool { options.limitLength = v }
         if let v = d.object(forKey: "maxLength") as? Int { options.maxLength = v }
         if let v = d.object(forKey: "lettersAndDigitsOnly") as? Bool { options.lettersAndDigitsOnly = v }
-        if let v = d.object(forKey: "includeBlockedWords") as? Bool { options.includeBlockedWords = v }
         if let v = d.string(forKey: "twists") { options.twists = WordTwist.decode(v) }
         if let v = d.string(forKey: "pattern").flatMap(WordPattern.init(rawValue:)) { options.pattern = v }
         if let v = d.object(forKey: "alliterate") as? Bool { options.alliterate = v }
@@ -100,7 +99,6 @@ nonisolated enum SharedSettings {
         d.set(options.limitLength, forKey: "limitLength")
         d.set(options.maxLength, forKey: "maxLength")
         d.set(options.lettersAndDigitsOnly, forKey: "lettersAndDigitsOnly")
-        d.set(options.includeBlockedWords, forKey: "includeBlockedWords")
         d.set(WordTwist.encode(options.twists), forKey: "twists")
         d.set(options.pattern.rawValue, forKey: "pattern")
         d.set(options.alliterate, forKey: "alliterate")

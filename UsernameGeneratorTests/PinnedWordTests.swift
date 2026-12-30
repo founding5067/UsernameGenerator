@@ -19,7 +19,7 @@ struct PinnedWordTests {
     }
 
     @Test func blockedWordTypedOnPurposeIsKept() {
-        let word = WordList.blocked.sorted().first!
+        let word = "hell"
         let options = UsernameOptions(wordCount: 1, wordCases: [.lower], includeNumber: false, pinnedWord: word)
         #expect(UsernameGenerator(words: ["alpha"]).generate(options: options) == word)
     }

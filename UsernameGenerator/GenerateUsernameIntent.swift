@@ -91,9 +91,6 @@ struct GenerateUsernameIntent: AppIntent {
     @Parameter(title: "Letters and Numbers Only", default: false)
     var lettersAndDigitsOnly: Bool
 
-    @Parameter(title: "Include Filtered Words", default: false)
-    var includeBlockedWords: Bool
-
     @Parameter(title: "Spellings", default: [.plain])
     var twists: [WordTwist]
 
@@ -145,7 +142,6 @@ struct GenerateUsernameIntent: AppIntent {
             \.$avoidLookalikes
             \.$maxLength
             \.$lettersAndDigitsOnly
-            \.$includeBlockedWords
         }
     }
 
@@ -160,7 +156,6 @@ struct GenerateUsernameIntent: AppIntent {
             limitLength: maxLength != nil,
             maxLength: maxLength ?? UsernameOptions().maxLength,
             lettersAndDigitsOnly: lettersAndDigitsOnly,
-            includeBlockedWords: includeBlockedWords,
             twists: Set(twists),
             pattern: pattern,
             alliterate: alliterate,

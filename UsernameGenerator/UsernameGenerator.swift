@@ -240,8 +240,6 @@ nonisolated struct UsernameOptions: Equatable {
     var maxLength = 15
     /// Sites that reject punctuation. Forces the separator to none.
     var lettersAndDigitsOnly = false
-    /// Lets words from blocked_words.txt back into the pool.
-    var includeBlockedWords = false
     /// Each username uses one of these, chosen at random.
     var twists: Set<WordTwist> = [.plain]
     /// Adjectives first and a noun last, like BraveBadger.
@@ -400,21 +398,20 @@ nonisolated struct UsernameGenerator {
             hidden.isEmpty ? pool : pool.filter { !hidden.contains($0) }
         }
         func respelled(_ pool: [String]) -> [String] {
-            unhidden(twist.apply(to: unhidden(pool)))
+            unhidden(twist.apply(to: unhidden(pool))).filter { !WordList.blockedRespellings.contains($0.lowercased()) }
         }
 
         let pattern = pattern(for: options)
-        let blocked = options.includeBlockedWords
         // The vocabularies are respelled once, however many capitalizations and separators share them.
         let lists = cache.respelled[twist] ?? {
             switch pattern {
             case .random:
                 (respelled(options.madeUpWords
                     ? MadeUpWords.pool
-                    : words ?? WordTheme.words(for: options.effectiveThemes, includingBlocked: blocked)), [])
+                    : words ?? WordTheme.words(for: options.effectiveThemes)), [])
             case .adjectiveNoun:
                 (respelled(adjectives ?? words ?? WordList.adjectives),
-                 respelled(nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes, includingBlocked: blocked)))
+                 respelled(nouns ?? words ?? WordTheme.nouns(for: options.effectiveThemes)))
             }
         }()
         cache.respelled[twist] = lists
@@ -431,8 +428,8 @@ nonisolated struct UsernameGenerator {
                 }
                 return clear.isEmpty ? pool : clear
             }
-            let anyWords = { WordTheme.words(for: [.any], includingBlocked: blocked) }
-            let anyNouns = { WordTheme.nouns(for: [.any], includingBlocked: blocked) }
+            let anyWords = { WordTheme.words(for: [.any]) }
+            let anyNouns = { WordTheme.nouns(for: [.any]) }
             let canWidenWords = words == nil && !options.madeUpWords && pattern == .random
             let canWidenNouns = words == nil && nouns == nil
             // Only these two treat the first word differently from the rest.
