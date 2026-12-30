@@ -51,6 +51,8 @@ We maintain our own lists, so a word can only come up if it's in one of them. [`
 
 Made-up words are built from syllables, so [`blocked_madeup.txt`](UsernameGenerator/blocked_madeup.txt) lists what they must never spell.
 
+Earlier versions used the [EFF Large Wordlist](https://www.eff.org/dice) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The current lists are our own, and share some common words with it.
+
 ## License
 
 [MIT](LICENSE).
